@@ -1,3 +1,214 @@
 {
-  "tracks": []
+  "tracks": [
+    {
+      "id": "radio_1_01_malai_khutrukkai_paryo_jethan",
+      "name": "malai khutrukkai paryo jethan timro bainile",
+      "url": "/radio/01-malai_khutrukkai_paryo_jethan_timro_bainile.mp3"
+    },
+    {
+      "id": "radio_2_02_Kanchhi_Matyang_Tyang_mp3",
+      "name": "Kanchhi Matyang Tyang",
+      "url": "/radio/02-Kanchhi_Matyang_Tyang.mp3"
+    },
+    {
+      "id": "radio_3_03_Phewatalko_Katle_Machha_mp3",
+      "name": "Phewatalko Katle Machha",
+      "url": "/radio/03-Phewatalko_Katle_Machha.mp3"
+    },
+    {
+      "id": "radio_4_04_Lekaki_Thiti_Besima_Aai____lo",
+      "name": "Lekaki Thiti Besima Aai .. lok geet",
+      "url": "/radio/04-Lekaki_Thiti_Besima_Aai_.._lok_geet.mp3"
+    },
+    {
+      "id": "radio_5_05_Kalpana_ko_gagana_mp3",
+      "name": "Kalpana ko gagana",
+      "url": "/radio/05-Kalpana_ko_gagana.mp3"
+    },
+    {
+      "id": "radio_6_06_gharbeti_nani_ho_mp3",
+      "name": "gharbeti nani ho",
+      "url": "/radio/06-gharbeti_nani_ho.mp3"
+    },
+    {
+      "id": "radio_7_07_very_oldest_nepali_song_nepal",
+      "name": "very oldest nepali song nepalioldsong nepali song Nepali beautiful song before 4",
+      "url": "/radio/07-very_oldest_nepali_song_nepalioldsong_nepali_song_Nepali_beautiful_song_before_4.mp3"
+    },
+    {
+      "id": "radio_8_08_Very_old_Nepali_Bhajan_song_N",
+      "name": "Very old Nepali Bhajan song Narayan Hari Hari",
+      "url": "/radio/08-Very_old_Nepali_Bhajan_song_Narayan_Hari_Hari.mp3"
+    },
+    {
+      "id": "radio_9_09_Old_Nepali_Song___Phoola_ko_p",
+      "name": "Old Nepali Song - Phoola ko paat ma - Natikaji and Rabindra Shah",
+      "url": "/radio/09-Old_Nepali_Song_-_Phoola_ko_paat_ma_-_Natikaji_and_Rabindra_Shah.mp3"
+    },
+    {
+      "id": "radio_10_10_Panna_Kaji___Naulakhe_Tara_mp",
+      "name": "Panna Kaji - Naulakhe Tara",
+      "url": "/radio/10-Panna_Kaji_-_Naulakhe_Tara.mp3"
+    },
+    {
+      "id": "radio_11_11_Panna_Kaji___Tiriri_Murali_Ba",
+      "name": "Panna Kaji - Tiriri Murali Bajyo Banaima Original Audio",
+      "url": "/radio/11-Panna_Kaji_-_Tiriri_Murali_Bajyo_Banaima_Original_Audio.mp3"
+    },
+    {
+      "id": "radio_12_12_Bukyani_ma_buki_phulyo_mp3",
+      "name": "Bukyani ma buki phulyo",
+      "url": "/radio/12-Bukyani_ma_buki_phulyo.mp3"
+    },
+    {
+      "id": "radio_13_13_reshami_nani_Dharma_Raj_thapa",
+      "name": "reshami nani-Dharma Raj thapa",
+      "url": "/radio/13-reshami_nani-Dharma_Raj_thapa.mp3"
+    },
+    {
+      "id": "radio_14_14_dhuru_dhuru_narou_aama__dharm",
+      "name": "dhuru dhuru narou aama -dharma raj thapa",
+      "url": "/radio/14-dhuru_dhuru_narou_aama_-dharma_raj_thapa.mp3"
+    },
+    {
+      "id": "radio_15_15_aakash_bhari_naulakh_tara_Dha",
+      "name": "aakash bhari naulakh tara-Dharma raj thapa",
+      "url": "/radio/15-aakash_bhari_naulakh_tara-Dharma_raj_thapa.mp3"
+    },
+    {
+      "id": "radio_16_16_Timile_bhane_birseki_hauli_Dh",
+      "name": "Timile bhane birseki hauli-Dharma Raj Thapa",
+      "url": "/radio/16-Timile_bhane_birseki_hauli-Dharma_Raj_Thapa.mp3"
+    },
+    {
+      "id": "radio_17_17_Bhupen_Hazarika_Anju_Devi__sa",
+      "name": "Bhupen Hazarika Anju Devi saanjh bhay aayo",
+      "url": "/radio/17-Bhupen_Hazarika_Anju_Devi__saanjh_bhay_aayo.mp3"
+    },
+    {
+      "id": "radio_18_18_Dibya_bola_gunera___Ramesh_Dh",
+      "name": "Dibya bola gunera - Ramesh Dhital and Natikaji",
+      "url": "/radio/18-Dibya_bola_gunera_-_Ramesh_Dhital_and_Natikaji.mp3"
+    },
+    {
+      "id": "radio_19_19_Old_Nepali_Song___Neerab_raat",
+      "name": "Old Nepali Song - Neerab raat ma - Natikaji and Kiran Kharel",
+      "url": "/radio/19-Old_Nepali_Song_-_Neerab_raat_ma_-_Natikaji_and_Kiran_Kharel.mp3"
+    },
+    {
+      "id": "radio_20_20_Timle_ta_hoina___Bachchu_Kail",
+      "name": "Timle ta hoina - Bachchu Kailash",
+      "url": "/radio/20-Timle_ta_hoina_-_Bachchu_Kailash.mp3"
+    },
+    {
+      "id": "radio_21_21_Timro_ek_ek_dukha___Phatteman",
+      "name": "Timro ek ek dukha - Phatteman Rajbhandari",
+      "url": "/radio/21-Timro_ek_ek_dukha_-_Phatteman_Rajbhandari.mp3"
+    },
+    {
+      "id": "radio_22_22_Kali_pari___Tara_Devi_mp3",
+      "name": "Kali pari - Tara Devi",
+      "url": "/radio/22-Kali_pari_-_Tara_Devi.mp3"
+    },
+    {
+      "id": "radio_23_23_Ajai_ra_rati___Narayan_Gopal_",
+      "name": "Ajai ra rati - Narayan Gopal",
+      "url": "/radio/23-Ajai_ra_rati_-_Narayan_Gopal.mp3"
+    },
+    {
+      "id": "radio_24_24_Nepali_hami___Natikaji_and_Ma",
+      "name": "Nepali hami - Natikaji and Madhav P. Ghimire",
+      "url": "/radio/24-Nepali_hami_-_Natikaji_and_Madhav_P._Ghimire.mp3"
+    },
+    {
+      "id": "radio_25_25_Yesto_pani_hundo_rahechha___F",
+      "name": "Yesto pani hundo rahechha - Fatteman Rajbhandari",
+      "url": "/radio/25-Yesto_pani_hundo_rahechha_-_Fatteman_Rajbhandari.mp3"
+    },
+    {
+      "id": "radio_26_26_A_Folk_Song___Ghintang_ma_Ghi",
+      "name": "A Folk Song - Ghintang ma Ghintang Madal Bajyo - Phatteman Rajbhandari and Tara",
+      "url": "/radio/26-A_Folk_Song_-_Ghintang_ma_Ghintang_Madal_Bajyo_-_Phatteman_Rajbhandari_and_Tara_.mp3"
+    },
+    {
+      "id": "radio_27_27_Phoola_ko_thunga___Tara_Devi_",
+      "name": "Phoola ko thunga - Tara Devi - From Nepali movie - Manko Bandh",
+      "url": "/radio/27-Phoola_ko_thunga_-_Tara_Devi_-_From_Nepali_movie_-_Manko_Bandh.mp3"
+    },
+    {
+      "id": "radio_28_28_Phulai_Phoola___Tara_Devi_mp3",
+      "name": "Phulai Phoola - Tara Devi",
+      "url": "/radio/28-Phulai_Phoola_-_Tara_Devi.mp3"
+    },
+    {
+      "id": "radio_29_29_Yo_Nepali_shir_uchali___Origi",
+      "name": "Yo Nepali shir uchali - Original version",
+      "url": "/radio/29-Yo_Nepali_shir_uchali_-_Original_version.mp3"
+    },
+    {
+      "id": "radio_30_30_Deurali_ma_batas_chalyo___Pre",
+      "name": "Deurali ma batas chalyo - Premdhoj Pradhan",
+      "url": "/radio/30-Deurali_ma_batas_chalyo_-_Premdhoj_Pradhan.mp3"
+    },
+    {
+      "id": "radio_31_31___mp3",
+      "name": "31-",
+      "url": "/radio/31-_.mp3"
+    },
+    {
+      "id": "radio_32_32_Tansen_Ghamailo_Jhalak_Man___",
+      "name": "Tansen Ghamailo Jhalak Man - Lok Geet",
+      "url": "/radio/32-Tansen_Ghamailo_Jhalak_Man_-_Lok_Geet.mp3"
+    },
+    {
+      "id": "radio_33_33_Sawari_Mero_Relaima_Pratham_N",
+      "name": "Sawari Mero Relaima Pratham Nepali Gayika Melawa Devi",
+      "url": "/radio/33-Sawari_Mero_Relaima_Pratham_Nepali_Gayika_Melawa_Devi.mp3"
+    },
+    {
+      "id": "radio_34_34_na_gharlai_ghar_kahincha_by_m",
+      "name": "na gharlai ghar kahincha by melawadevi gurung",
+      "url": "/radio/34-na_gharlai_ghar_kahincha_by_melawadevi_gurung.mp3"
+    },
+    {
+      "id": "radio_35_35_kalo_theki_naran___ustad_sail",
+      "name": "kalo theki naran...ustad saila",
+      "url": "/radio/35-kalo_theki_naran...ustad_saila.mp3"
+    },
+    {
+      "id": "radio_36_36_Ma_Aaune_Chhu_By_Master_Ratna",
+      "name": "Ma Aaune Chhu By Master Ratna Das Prakash - old Nepali song",
+      "url": "/radio/36-Ma_Aaune_Chhu_By_Master_Ratna_Das_Prakash_-_old_Nepali_song.mp3"
+    },
+    {
+      "id": "radio_37_37_YEK_ANNI_DUI_ANNI_TEEN_ANNI__",
+      "name": "YEK ANNI DUI ANNI TEEN ANNI.. NEPALESE OLD SONG. PANNA KAJI.",
+      "url": "/radio/37-YEK_ANNI_DUI_ANNI_TEEN_ANNI.._NEPALESE_OLD_SONG._PANNA_KAJI..mp3"
+    },
+    {
+      "id": "radio_38_38_Melwa_Devi_Mirmire_Jhyal_ma_m",
+      "name": "Melwa Devi Mirmire Jhyal ma",
+      "url": "/radio/38-Melwa_Devi_Mirmire_Jhyal_ma.mp3"
+    },
+    {
+      "id": "radio_39_39_Koili_Devi_Aja_Ko_Din_mp3",
+      "name": "Koili Devi Aja Ko Din",
+      "url": "/radio/39-Koili_Devi_Aja_Ko_Din.mp3"
+    },
+    {
+      "id": "radio_40_40_Melwa_Devi_Chani_Chani_mp3",
+      "name": "Melwa Devi Chani Chani",
+      "url": "/radio/40-Melwa_Devi_Chani_Chani.mp3"
+    },
+    {
+      "id": "radio_41_41_Melwa_Devi_Hey_Mero_Pardeshi_",
+      "name": "Melwa Devi Hey Mero Pardeshi Pritam",
+      "url": "/radio/41-Melwa_Devi_Hey_Mero_Pardeshi_Pritam.mp3"
+    },
+    {
+      "id": "radio_42_42_Khaijadi_Bhajan_Old_Nepali_Ba",
+      "name": "Khaijadi Bhajan Old Nepali Balan Dance Tasvirmanepal",
+      "url": "/radio/42-Khaijadi_Bhajan_Old_Nepali_Balan_Dance_Tasvirmanepal.mp3"
+    }
+  ]
 }
