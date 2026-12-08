@@ -21,6 +21,7 @@ import {
   CAREER_STAGES,
   getCareerStageDef,
   getNextMilestoneHint,
+  isDriverModeEarned,
 } from '../game/systems/careerSystem';
 import {
   BUS_PAINTS,
@@ -71,9 +72,16 @@ export function CareerGarageModal({
   const monthName = NEPALI_MONTHS[(state.month - 1) % NEPALI_MONTHS.length];
   const currentStageDef = getCareerStageDef(state.career.stage);
   const repairInfo = getRepairCost(state.condition);
+  const driverUnlocked = isDriverModeEarned(state);
 
-  const handleRoleToggle = (targetRole: PlayerRole, practice = false) => {
-    onSetRole(targetRole, practice);
+  const handleRoleToggle = (targetRole: PlayerRole) => {
+    if (targetRole === 'driver' && !driverUnlocked) {
+      setRoleFeedback(
+        `Locked! Reach Stage 4 (Driver Training: 900 XP, 72 Rep, 65 Journeys) or buy your Driving License (Rs. ${DRIVER_CAREER_COSTS.drivingLicense.toLocaleString()}).`
+      );
+      return;
+    }
+    onSetRole(targetRole, false);
     setRoleFeedback(
       targetRole === 'driver'
         ? 'Behind the wheel! Close modal to drive with W/S or on-screen pedals.'
@@ -185,31 +193,35 @@ export function CareerGarageModal({
                     <button
                       type="button"
                       data-testid="switch-driver-mode-btn"
-                      onClick={() =>
-                        handleRoleToggle('driver', !state.career.driverUnlocked)
-                      }
-                      className={`cursor-pointer rounded-md border-2 px-3 py-1.5 text-xs font-extrabold ${
-                        state.career.role === 'driver'
-                          ? 'border-[#3c2924] bg-[#f4be55] text-[#241618]'
-                          : 'border-[#3c2924] bg-[#9e352c] text-[#fff4e6] hover:bg-[#b83e34]'
+                      disabled={!driverUnlocked}
+                      onClick={() => handleRoleToggle('driver')}
+                      className={`inline-flex items-center gap-1.5 rounded-md border-2 px-3 py-1.5 text-xs font-extrabold ${
+                        !driverUnlocked
+                          ? 'cursor-not-allowed border-[#b5946e] bg-[#dfd0ba] text-[#786557]'
+                          : state.career.role === 'driver'
+                            ? 'cursor-pointer border-[#3c2924] bg-[#f4be55] text-[#241618]'
+                            : 'cursor-pointer border-[#3c2924] bg-[#9e352c] text-[#fff4e6] hover:bg-[#b83e34]'
                       }`}
                     >
-                      {state.career.driverUnlocked
-                        ? 'Drive Microbus'
-                        : 'Practice Driving (Training)'}
+                      {!driverUnlocked && <Lock className="h-3.5 w-3.5" />}
+                      <span>
+                        {driverUnlocked ? 'Drive Microbus' : 'Driver Mode (Locked)'}
+                      </span>
                     </button>
                   </div>
                 </div>
                 <p className="mt-2 text-xs text-[#4f362c]">
                   {roleFeedback ?? getNextMilestoneHint(state)}
                 </p>
-                <div className="font-mono-num mt-2 flex flex-wrap gap-3 text-[11px] font-bold text-[#5e4439]">
-                  <span>Smooth Stops: {state.career.training.smoothStops}/3</span>
-                  <span>Clean Starts: {state.career.training.cleanDepartures}/3</span>
-                  <span>
-                    Safe Drive: {Math.round(state.career.training.safeCruisingSeconds)}/25s
-                  </span>
-                </div>
+                {driverUnlocked && (
+                  <div className="font-mono-num mt-2 flex flex-wrap gap-3 text-[11px] font-bold text-[#5e4439]">
+                    <span>Smooth Stops: {state.career.training.smoothStops}/3</span>
+                    <span>Clean Starts: {state.career.training.cleanDepartures}/3</span>
+                    <span>
+                      Safe Drive: {Math.round(state.career.training.safeCruisingSeconds)}/25s
+                    </span>
+                  </div>
+                )}
               </div>
 
               {/* 6-Stage Career Ladder */}

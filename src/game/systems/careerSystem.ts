@@ -211,6 +211,15 @@ export function grantCareerXp(state: GameState, amount: number): {
   return { promoted: res.promoted, newStage: res.newStage };
 }
 
+export function isDriverModeEarned(state: GameState): boolean {
+  return (
+    state.hasLicense ||
+    state.career.stage === 'driver_training' ||
+    state.career.stage === 'driver' ||
+    state.career.stage === 'bus_operator'
+  );
+}
+
 export function setPlayerRole(
   state: GameState,
   role: PlayerRole,
@@ -223,14 +232,9 @@ export function setPlayerRole(
     return { ok: true, reason: 'Switched to Khalasi mode.' };
   }
 
-  // Allow Driver Mode when unlocked by career stage, license, or explicit training preview
-  const canDrive =
-    state.career.driverUnlocked ||
-    state.hasLicense ||
-    state.career.stage === 'driver_training' ||
-    state.career.stage === 'driver' ||
-    state.career.stage === 'bus_operator' ||
-    Boolean(opts?.forcePractice);
+  // Only allow Driver Mode when legitimately earned via Stage 4 (Driver Training) or Driving License
+  const earned = isDriverModeEarned(state);
+  const canDrive = earned || Boolean(opts?.forcePractice);
 
   if (!canDrive) {
     return {
@@ -240,7 +244,9 @@ export function setPlayerRole(
   }
 
   state.career.role = 'driver';
-  state.career.driverUnlocked = true;
+  if (earned) {
+    state.career.driverUnlocked = true;
+  }
   state.selectedPassengerId = null;
   state.pendingInteractPassengerId = null;
   return { ok: true, reason: 'Behind the wheel! Kancha Khalasi is managing the cabin.' };

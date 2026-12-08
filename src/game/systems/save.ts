@@ -252,13 +252,25 @@ export function migrateSavedCareer(raw: unknown): SavedCareer | null {
       reducedMotion: Boolean(parsed.settings?.reducedMotion),
     },
     savedAt: typeof parsed.savedAt === 'number' ? parsed.savedAt : Date.now(),
-    career: parsed.career
-      ? {
-          ...defaultCareer,
-          ...parsed.career,
-          training: { ...defaultCareer.training, ...(parsed.career.training ?? {}) },
-        }
-      : defaultCareer,
+    career: (() => {
+      const merged = parsed.career
+        ? {
+            ...defaultCareer,
+            ...parsed.career,
+            training: { ...defaultCareer.training, ...(parsed.career.training ?? {}) },
+          }
+        : defaultCareer;
+      const earnedDriver =
+        Boolean(parsed.hasLicense) ||
+        merged.stage === 'driver_training' ||
+        merged.stage === 'driver' ||
+        merged.stage === 'bus_operator';
+      if (!earnedDriver) {
+        merged.role = 'khalasi';
+        merged.driverUnlocked = false;
+      }
+      return merged;
+    })(),
     upgrades: parsed.upgrades ? { ...defaultUpgrades, ...parsed.upgrades } : defaultUpgrades,
     condition: parsed.condition ? { ...defaultCondition, ...parsed.condition } : defaultCondition,
     customization: parsed.customization
