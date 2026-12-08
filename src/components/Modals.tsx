@@ -207,6 +207,7 @@ interface PauseModalProps {
   onUpdateSettings: (patch: Partial<GameSettings>) => void;
   onResetCareer: () => void;
   onBackToTitle: () => void;
+  onOpenChiya: () => void;
 }
 
 export function PauseModal({
@@ -215,6 +216,7 @@ export function PauseModal({
   onUpdateSettings,
   onResetCareer,
   onBackToTitle,
+  onOpenChiya,
 }: PauseModalProps) {
   return (
     <div
@@ -298,15 +300,14 @@ export function PauseModal({
               Reset Career
             </button>
           </div>
-          <a
-            href="https://www.app.reffero.com/skyyy"
-            target="_blank"
-            rel="noopener noreferrer"
+          <button
+            type="button"
+            onClick={onOpenChiya}
             className="flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-[#8c705c] bg-[#f7ebd4] py-2 text-xs font-bold text-[#3b2824] hover:border-[#3c2924] hover:bg-[#efe1ca]"
           >
             <Cat className="h-3.5 w-3.5 text-[#9e352c]" />
             <span>Chiya with Dev</span>
-          </a>
+          </button>
         </div>
       </div>
     </div>

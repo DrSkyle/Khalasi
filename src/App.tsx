@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { BusAdModal } from './components/BusAdModal';
+import { ChiyaModal } from './components/ChiyaModal';
 import {
   CareerGarageModal,
   type CareerGarageTab,
@@ -99,6 +100,7 @@ export default function App() {
   const [radioPromptOpen, setRadioPromptOpen] = useState(false);
   const radioPromptShownRef = useRef(false);
   const [adOpen, setAdOpen] = useState(false);
+  const [chiyaOpen, setChiyaOpen] = useState(false);
   const [adCooldownSec, setAdCooldownSec] = useState(0);
   const [hoverCursor, setHoverCursor] = useState(false);
   const [bubble, setBubble] = useState<SpeechBubbleItem | null>(null);
@@ -111,6 +113,7 @@ export default function App() {
     objectivesOpen ||
     titleSettingsOpen ||
     adOpen ||
+    chiyaOpen ||
     activeSettlement !== null;
 
   useEffect(() => {
@@ -1252,6 +1255,7 @@ export default function App() {
             onOpenLeaderboard={() => setLeaderboardOpen(true)}
             onOpenObjectives={() => setObjectivesOpen(true)}
             onOpenSettings={() => setTitleSettingsOpen(true)}
+            onOpenChiya={() => setChiyaOpen(true)}
           />
         )}
 
@@ -1558,6 +1562,10 @@ export default function App() {
             state.phase = 'TITLE';
             syncHud();
           }}
+          onOpenChiya={() => {
+            setTitleSettingsOpen(false);
+            setChiyaOpen(true);
+          }}
         />
       )}
 
@@ -1588,6 +1596,9 @@ export default function App() {
           onClose={() => setAdOpen(false)}
         />
       )}
+
+      {/* Chiya with Dev Support Modal */}
+      {chiyaOpen && <ChiyaModal onClose={() => setChiyaOpen(false)} />}
       {/* Enforce Landscape-Only Play */}
       <LandscapeGuard isPortrait={isPortrait} />
     </main>
