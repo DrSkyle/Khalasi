@@ -1,4 +1,4 @@
-import { Award, Bus, Check, ShieldCheck, X } from 'lucide-react';
+import { Award, Bus, Cat, Check, ShieldCheck, X } from 'lucide-react';
 import {
   BUS_TIERS,
   DRIVER_CAREER_COSTS,
@@ -298,6 +298,15 @@ export function PauseModal({
               Reset Career
             </button>
           </div>
+          <a
+            href="https://www.app.reffero.com/skyyy"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-[#8c705c] bg-[#f7ebd4] py-2 text-xs font-bold text-[#3b2824] hover:border-[#3c2924] hover:bg-[#efe1ca]"
+          >
+            <Cat className="h-3.5 w-3.5 text-[#9e352c]" />
+            <span>Chiya with Dev</span>
+          </a>
         </div>
       </div>
     </div>
