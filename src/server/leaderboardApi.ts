@@ -151,10 +151,16 @@ export async function handleLeaderboardApiRequest(
         );
       }
 
+      const nowMs = Date.now();
+      const activeNow = ranked.filter(
+        (e) => nowMs - e.lastUpdatedAt <= 120_000
+      ).length;
+
       return jsonResponse({
         online: true,
         category,
         totalPlayers: ranked.length,
+        activeNow,
         entries: filtered.slice(0, 50),
         playerRank: playerEntry ? playerEntry.rank : null,
         playerEntry,

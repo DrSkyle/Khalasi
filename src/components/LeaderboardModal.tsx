@@ -156,7 +156,9 @@ export function LeaderboardModal({
                   {data.online ? (
                     <>
                       <Cloud className="h-3 w-3" />
-                      Online ({data.totalPlayers} players)
+                      {typeof data.activeNow === 'number'
+                        ? `${data.activeNow} active now · ${data.totalPlayers} ranked`
+                        : `${data.totalPlayers} ranked`}
                     </>
                   ) : (
                     <>

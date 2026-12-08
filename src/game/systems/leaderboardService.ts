@@ -10,6 +10,7 @@ export interface LeaderboardResponse {
   online: boolean;
   category: LeaderboardCategory;
   totalPlayers: number;
+  activeNow?: number;
   entries: Array<LeaderboardPlayerRecord & { rank: number }>;
   playerRank: number | null;
   playerEntry: (LeaderboardPlayerRecord & { rank: number }) | null;
