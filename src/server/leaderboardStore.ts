@@ -69,6 +69,7 @@ export interface LeaderboardStore {
     message: string;
     createdAt: number;
   }>;
+  isPlateTaken?(plateDigits: string, excludePlayerId: string): Promise<boolean>;
 }
 
 export interface DbPlayerRow {
@@ -429,5 +430,19 @@ export class SupabaseLeaderboardStore implements LeaderboardStore {
       message,
       createdAt,
     };
+  }
+
+  public async isPlateTaken(
+    plateDigits: string,
+    excludePlayerId: string
+  ): Promise<boolean> {
+    const clean = plateDigits.replace(/\D/g, '').slice(0, 4);
+    if (clean.length !== 4) return false;
+    const prefix = `बा २ ख ${clean}`;
+    const rows = await this.requestJson<Array<{ player_id: string }>>(
+      `/rest/v1/khalasi_leaderboard_players?select=player_id&bus_name=like.${encodeURIComponent(`${prefix}*`)}&player_id=neq.${encodeURIComponent(excludePlayerId)}&limit=1`,
+      { method: 'GET' }
+    );
+    return Array.isArray(rows) && rows.length > 0;
   }
 }

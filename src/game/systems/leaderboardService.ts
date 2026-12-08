@@ -76,9 +76,37 @@ export async function fetchLeaderboard(
   }
 }
 
+export async function checkBusPlateAvailable(
+  plateDigits: string,
+  playerId: string
+): Promise<{ available: boolean; reason?: string }> {
+  try {
+    const res = await fetch(
+      `/api/plate-check?plate=${encodeURIComponent(plateDigits)}&playerId=${encodeURIComponent(playerId)}`
+    );
+    if (!res.ok) return { available: true };
+    const data = (await res.json()) as { ok?: boolean; available?: boolean };
+    if (data?.ok && data.available === false) {
+      return {
+        available: false,
+        reason: `Bus plate बा २ ख ${plateDigits} is already taken by another driver.`,
+      };
+    }
+    return { available: true };
+  } catch {
+    return { available: true };
+  }
+}
+
 export async function syncPlayerProfile(
   state: GameState
-): Promise<{ online: boolean; record?: LeaderboardPlayerRecord }> {
+): Promise<{
+  online: boolean;
+  ok?: boolean;
+  code?: string;
+  reason?: string;
+  record?: LeaderboardPlayerRecord;
+}> {
   try {
     const res = await fetch('/api/profile', {
       method: 'POST',
@@ -97,9 +125,21 @@ export async function syncPlayerProfile(
         ),
       }),
     });
-    if (!res.ok) return { online: false };
-    const data = (await res.json()) as { ok: boolean; record?: LeaderboardPlayerRecord };
-    return { online: Boolean(data.ok), record: data.record };
+    const data = (await res.json().catch(() => null)) as {
+      ok?: boolean;
+      code?: string;
+      reason?: string;
+      record?: LeaderboardPlayerRecord;
+    } | null;
+    if (!res.ok || !data) {
+      return {
+        online: res.status === 409,
+        ok: false,
+        code: data?.code,
+        reason: data?.reason,
+      };
+    }
+    return { online: true, ok: Boolean(data.ok), record: data.record };
   } catch {
     return { online: false };
   }

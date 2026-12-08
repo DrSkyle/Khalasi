@@ -1,6 +1,7 @@
 import {
   Cloud,
   CloudOff,
+  Lock,
   Search,
   Trophy,
   UserCheck,
@@ -80,12 +81,7 @@ export function LeaderboardModal({
   const [loading, setLoading] = useState(true);
   const [data, setData] = useState<LeaderboardResponse | null>(null);
   const [selectedRival, setSelectedRival] = useState<(LeaderboardPlayerRecord & { rank: number }) | null>(null);
-
-  const [displayName, setDisplayName] = useState(state.profile.displayName);
-  const [busName, setBusName] = useState(state.customization.busName);
   const [avatarColor, setAvatarColor] = useState(state.profile.avatarColor);
-  const [savingProfile, setSavingProfile] = useState(false);
-  const [profileNotice, setProfileNotice] = useState<string | null>(null);
 
   const loadBoard = useCallback(
     async (silent = false) => {
@@ -113,20 +109,6 @@ export function LeaderboardModal({
       window.clearInterval(timer);
     };
   }, [loadBoard, state]);
-
-  const handleSaveProfile = async () => {
-    setSavingProfile(true);
-    setProfileNotice(null);
-    onUpdateProfile({ displayName, busName, avatarColor });
-    const res = await syncPlayerProfile(state);
-    setSavingProfile(false);
-    setProfileNotice(
-      res.online
-        ? 'Profile synced to leaderboard server.'
-        : 'Saved locally (server offline).'
-    );
-    await loadBoard();
-  };
 
   const activeCategoryDef =
     CATEGORIES.find((c) => c.id === category) ?? CATEGORIES[0];
@@ -185,66 +167,52 @@ export function LeaderboardModal({
         </div>
 
         <div className="warm-scroll flex-1 space-y-4 overflow-y-auto p-5">
-          {/* Player Identity Card */}
+          {/* Locked Player Identity Card */}
           <div className="rounded-lg border border-[#c7a983] bg-[#ebd8ba] p-3.5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2 text-xs font-extrabold text-[#241618]">
                 <UserCheck className="h-4 w-4 text-[#2e6b43]" />
-                <span>Your Operator Profile</span>
+                <span>Your Registered Microbus</span>
+                <span className="inline-flex items-center gap-1 rounded bg-[#dfd0ba] px-1.5 py-0.5 text-[10px] font-bold text-[#5c4239]">
+                  <Lock className="h-2.5 w-2.5" />
+                  Locked
+                </span>
                 {data?.playerRank && (
                   <span className="font-mono-num rounded bg-[#241819] px-2 py-0.5 text-[11px] text-[#f5ca69]">
                     Rank #{data.playerRank}
                   </span>
                 )}
               </div>
-              {profileNotice && (
-                <span className="text-[11px] font-semibold text-[#2e6b43]">
-                  {profileNotice}
-                </span>
-              )}
-            </div>
-
-            <div className="mt-2.5 grid gap-2 sm:grid-cols-[1fr_1fr_auto_auto]">
-              <input
-                type="text"
-                value={displayName}
-                maxLength={24}
-                onChange={(e) => setDisplayName(e.target.value)}
-                placeholder="Display Name"
-                aria-label="Player display name"
-                className="rounded-md border border-[#a88c6c] bg-[#fdf5e6] px-2.5 py-1.5 text-xs font-semibold text-[#241618]"
-              />
-              <input
-                type="text"
-                value={busName}
-                maxLength={32}
-                onChange={(e) => setBusName(e.target.value)}
-                placeholder="Microbus Name"
-                aria-label="Microbus name"
-                className="rounded-md border border-[#a88c6c] bg-[#fdf5e6] px-2.5 py-1.5 text-xs font-semibold text-[#241618]"
-              />
               <div className="flex items-center gap-1">
                 {AVATAR_SWATCHES.map((hex) => (
                   <button
                     key={hex}
                     type="button"
                     aria-label={`Choose badge color ${hex}`}
-                    onClick={() => setAvatarColor(hex)}
+                    onClick={() => {
+                      setAvatarColor(hex);
+                      onUpdateProfile({
+                        displayName: state.profile.displayName,
+                        busName: state.customization.busName,
+                        avatarColor: hex,
+                      });
+                    }}
                     style={{ backgroundColor: hex }}
-                    className={`h-6 w-6 cursor-pointer rounded-full border-2 ${
+                    className={`h-5 w-5 cursor-pointer rounded-full border-2 ${
                       avatarColor === hex ? 'border-[#241618] scale-110' : 'border-transparent'
                     }`}
                   />
                 ))}
               </div>
-              <button
-                type="button"
-                disabled={savingProfile}
-                onClick={() => void handleSaveProfile()}
-                className="cursor-pointer rounded-md border-2 border-[#3c2924] bg-[#f4be55] px-3 py-1.5 text-xs font-extrabold text-[#241618] hover:bg-[#ffcf6e] disabled:opacity-60"
-              >
-                {savingProfile ? 'Saving...' : 'Save & Sync'}
-              </button>
+            </div>
+
+            <div className="mt-2 flex flex-wrap items-center gap-2 text-xs">
+              <span className="rounded-md border border-[#b5946e] bg-[#fdf5e6] px-2.5 py-1 font-extrabold text-[#241618]">
+                {state.profile.displayName}
+              </span>
+              <span className="rounded-md border border-[#b5946e] bg-[#fdf5e6] px-2.5 py-1 font-bold text-[#6e3d1d]">
+                {state.customization.busName}
+              </span>
             </div>
           </div>
 

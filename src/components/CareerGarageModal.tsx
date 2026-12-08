@@ -3,6 +3,7 @@ import {
   Bus,
   Check,
   Heart,
+  Lock,
   MessageCircle,
   Paintbrush,
   ShieldCheck,
@@ -61,11 +62,10 @@ export function CareerGarageModal({
   onPurchaseUpgrade,
   onRepairBus,
   onSetPaint,
-  onRenameBus,
+  onRenameBus: _onRenameBus,
   onSetRole,
 }: CareerGarageModalProps) {
   const [tab, setTab] = useState<CareerGarageTab>(initialTab);
-  const [busNameInput, setBusNameInput] = useState(state.customization.busName);
   const [roleFeedback, setRoleFeedback] = useState<string | null>(null);
 
   const monthName = NEPALI_MONTHS[(state.month - 1) % NEPALI_MONTHS.length];
@@ -445,28 +445,20 @@ export function CareerGarageModal({
                 </div>
               </div>
 
-              {/* Paint Liveries & Custom Bus Nameplate */}
+              {/* Locked Bus Nameplate & Paint Liveries */}
               <div className="rounded-lg border border-[#c7a983] bg-[#faf2e3] p-3.5">
                 <div className="flex items-center gap-1.5 text-xs font-extrabold text-[#241618] uppercase">
                   <Paintbrush className="h-4 w-4 text-[#9e352c]" />
                   <span>Bus Nameplate &amp; Nepali Paint Liveries</span>
                 </div>
-                <div className="mt-2 flex gap-2">
-                  <input
-                    type="text"
-                    value={busNameInput}
-                    maxLength={32}
-                    onChange={(e) => setBusNameInput(e.target.value)}
-                    aria-label="Custom microbus nameplate"
-                    className="flex-1 rounded-md border border-[#b5946e] bg-white px-2.5 py-1.5 text-xs font-bold text-[#241618]"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => onRenameBus(busNameInput)}
-                    className="cursor-pointer rounded-md border-2 border-[#3c2924] bg-[#f4be55] px-3 py-1.5 text-xs font-extrabold text-[#241618]"
-                  >
-                    Paint Name
-                  </button>
+                <div className="mt-2 flex items-center justify-between gap-2 rounded-md border border-[#c7a983] bg-[#efe1ca] px-3 py-2 text-xs">
+                  <span className="font-extrabold text-[#241618]">
+                    {state.customization.busName}
+                  </span>
+                  <span className="inline-flex items-center gap-1 text-[11px] font-bold text-[#694635]">
+                    <Lock className="h-3 w-3" />
+                    Permanent Plate
+                  </span>
                 </div>
 
                 <div className="mt-3 grid gap-2 sm:grid-cols-5">

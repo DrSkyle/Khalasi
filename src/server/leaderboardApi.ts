@@ -227,10 +227,39 @@ export async function handleLeaderboardApiRequest(
         : undefined;
 
     try {
+      const existing = await ctx.store.getPlayer(playerId);
+      const lockedDisplayName =
+        existing &&
+        existing.displayName &&
+        existing.displayName !== 'Kathmandu Rider'
+          ? existing.displayName
+          : displayName;
+      const lockedBusName =
+        existing &&
+        existing.busName &&
+        existing.busName !== 'बा २ ख ४८२१ · हिमाल यातायात'
+          ? existing.busName
+          : busName;
+
+      const plateMatch = lockedBusName.match(/^बा २ ख (\d{4})\b/);
+      if (!existing && plateMatch && ctx.store.isPlateTaken) {
+        const taken = await ctx.store.isPlateTaken(plateMatch[1], playerId);
+        if (taken) {
+          return jsonResponse(
+            {
+              ok: false,
+              code: 'plate_taken',
+              reason: `Bus plate बा २ ख ${plateMatch[1]} is already registered by another driver.`,
+            },
+            409
+          );
+        }
+      }
+
       const updated = await ctx.store.upsertProfile({
         playerId,
-        displayName,
-        busName,
+        displayName: lockedDisplayName,
+        busName: lockedBusName,
         avatarColor,
         careerStage,
         careerRankOrder,
@@ -243,6 +272,24 @@ export async function handleLeaderboardApiRequest(
       return jsonResponse({ ok: true, record: updated });
     } catch {
       return jsonResponse({ ok: false, reason: 'Unable to save player profile.' }, 500);
+    }
+  }
+
+  if (pathname === '/api/plate-check' && method === 'GET') {
+    const rawPlate = url.searchParams.get('plate') ?? '';
+    const plateDigits = rawPlate.replace(/\D/g, '').slice(0, 4);
+    const excludeId = sanitizePlayerId(url.searchParams.get('playerId')) || '';
+    if (plateDigits.length !== 4) {
+      return jsonResponse({ ok: false, available: false, reason: 'Enter 4 digits.' }, 400);
+    }
+    if (!ctx.store.isPlateTaken) {
+      return jsonResponse({ ok: true, available: true });
+    }
+    try {
+      const taken = await ctx.store.isPlateTaken(plateDigits, excludeId);
+      return jsonResponse({ ok: true, available: !taken });
+    } catch {
+      return jsonResponse({ ok: true, available: true });
     }
   }
 

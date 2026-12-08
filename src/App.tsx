@@ -185,8 +185,38 @@ export default function App() {
   }, []);
 
   const handleStartNew = useCallback(() => {
+    const existingProfile = loadCareer()?.profile ?? managerRef.current?.state.profile;
+    const alreadyRegistered =
+      existingProfile &&
+      existingProfile.displayName &&
+      existingProfile.displayName !== 'Kathmandu Rider' &&
+      existingProfile.busName &&
+      existingProfile.busName !== 'बा २ ख ४८२१ · हिमाल यातायात';
+
+    if (alreadyRegistered) {
+      clearCareer();
+      setSavedCareer(null);
+      shownSettlementIdRef.current = null;
+      const mgr = managerRef.current!;
+      mgr.startNew(null, true);
+      mgr.state.profile.displayName = existingProfile.displayName;
+      mgr.state.profile.busName = existingProfile.busName;
+      mgr.state.customization.busName = existingProfile.busName;
+      setActiveSessionFlag(true);
+      ensureAudio();
+      maybeLockTouchLandscape();
+      saveCareer(mgr.state);
+      const snapshot = extractCareerSave(mgr.state);
+      setSavedCareer(snapshot);
+      void syncSaveToCloud(snapshot);
+      void syncPlayerProfile(mgr.state);
+      closeAllOverlays();
+      syncHud();
+      return;
+    }
+
     setBusSetupOpen(true);
-  }, []);
+  }, [closeAllOverlays, ensureAudio, maybeLockTouchLandscape, syncHud]);
 
   const handleConfirmBusSetup = useCallback(
     ({
@@ -1514,10 +1544,8 @@ export default function App() {
               syncHud();
             }
           }}
-          onRenameBus={(name) => {
-            manager.renameBus(name);
-            persistNow();
-            syncHud();
+          onRenameBus={() => {
+            // Bus plate & nameplate are locked permanently once registered
           }}
           onSetRole={(role, practice) => {
             manager.setRole(role, { forcePractice: practice });
@@ -1531,10 +1559,8 @@ export default function App() {
       {leaderboardOpen && (
         <LeaderboardModal
           state={state}
-          onUpdateProfile={({ displayName, busName, avatarColor }) => {
-            state.profile.displayName = displayName.trim() || state.profile.displayName;
+          onUpdateProfile={({ avatarColor }) => {
             state.profile.avatarColor = avatarColor;
-            manager.renameBus(busName);
             persistNow();
             syncHud();
           }}

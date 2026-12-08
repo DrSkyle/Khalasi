@@ -23,9 +23,9 @@ export function CommunityChatModal({
 }: CommunityChatModalProps) {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [loading, setLoading] = useState(true);
-  const [name, setName] = useState(
-    defaultName && defaultName !== 'Kathmandu Rider' ? defaultName : ''
-  );
+  const isRegistered =
+    Boolean(defaultName) && defaultName !== 'Kathmandu Rider';
+  const [name, setName] = useState(isRegistered ? defaultName : '');
   const [draft, setDraft] = useState('');
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -179,15 +179,24 @@ export function CommunityChatModal({
         {/* Composer */}
         <form onSubmit={(e) => void handleSend(e)} className="mt-3 space-y-2">
           <div className="flex items-center gap-2">
-            <input
-              type="text"
-              value={name}
-              maxLength={24}
-              onChange={(e) => setName(e.target.value)}
-              placeholder="Your name"
-              aria-label="Display name"
-              className="w-36 rounded-lg border border-[#5c4239] bg-[#1a1214] px-2.5 py-1.5 text-xs text-[#f6ead4] placeholder-[#8d7969] focus:border-[#f4be55] focus:outline-none"
-            />
+            {isRegistered ? (
+              <div
+                aria-label="Locked display name"
+                className="rounded-lg border border-[#5c4239] bg-[#2a1d1f] px-2.5 py-1.5 text-xs font-bold text-[#f4be55]"
+              >
+                {name}
+              </div>
+            ) : (
+              <input
+                type="text"
+                value={name}
+                maxLength={24}
+                onChange={(e) => setName(e.target.value)}
+                placeholder="Your name"
+                aria-label="Display name"
+                className="w-36 rounded-lg border border-[#5c4239] bg-[#1a1214] px-2.5 py-1.5 text-xs text-[#f6ead4] placeholder-[#8d7969] focus:border-[#f4be55] focus:outline-none"
+              />
+            )}
             <input
               type="text"
               value={draft}
