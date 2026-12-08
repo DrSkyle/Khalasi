@@ -3,9 +3,9 @@ import {
   Bus,
   Check,
   Heart,
+  MessageCircle,
   Paintbrush,
   ShieldCheck,
-  Sparkles,
   Users,
   Wrench,
   X,
@@ -594,7 +594,7 @@ export function CareerGarageModal({
                     <div className="mt-2 rounded bg-[#f2e5ce] p-2 text-[11px] leading-snug text-[#3d2820]">
                       {stage > 0 ? (
                         <span className="flex items-start gap-1">
-                          <Sparkles className="mt-0.5 h-3 w-3 shrink-0 text-[#b5732b]" />
+                          <MessageCircle className="mt-0.5 h-3 w-3 shrink-0 text-[#b5732b]" />
                           <span>“{reg.storyBeats[stage - 1]}”</span>
                         </span>
                       ) : (

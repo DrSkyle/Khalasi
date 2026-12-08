@@ -1,4 +1,4 @@
-import { Sparkles } from 'lucide-react';
+import { MapPin } from 'lucide-react';
 import type { ActiveDynamicEvent } from '../game/types';
 
 interface EventBannerProps {
@@ -21,7 +21,7 @@ export function EventBanner({ event, onResolve }: EventBannerProps) {
     >
       <div className="flex items-start justify-between gap-2">
         <div className="flex items-center gap-1.5 text-xs font-extrabold text-[#f5ca69]">
-          <Sparkles className="h-3.5 w-3.5 shrink-0" />
+          <MapPin className="h-3.5 w-3.5 shrink-0" />
           <span>{event.titleNepali}</span>
         </div>
         <span className="font-mono-num shrink-0 text-[0.7rem] font-bold text-[#cbb79e]">
