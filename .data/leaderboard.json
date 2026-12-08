@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "players": {
+    "plr_kt52c63b3oro": {
+      "playerId": "plr_kt52c63b3oro",
+      "displayName": "Kathmandu Rider",
+      "busName": "बा २ ख ४८२१ · हिमाल यातायात",
+      "avatarColor": "#c45b3b",
+      "careerStage": "naya_khalasi",
+      "careerRankOrder": 0,
+      "lifetimeNetEarnings": 600,
+      "weeklyEarnings": 600,
+      "monthlyEarnings": 600,
+      "completedJourneys": 1,
+      "successfulJourneys": 12,
+      "reputation": 72,
+      "lastUpdatedAt": 1796705562727,
+      "weekKey": "2026-W50",
+      "monthKey": "2026-12"
+    }
+  },
+  "processedJourneyIds": [
+    "jrn_plr_kt52c63b3oro_1_1796705562697"
+  ]
+}

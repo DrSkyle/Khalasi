@@ -1,0 +1,6 @@
+{
+  "name": "Microbus Khalasi",
+  "description": "A side-cutaway 2D pixel-art life and conductor simulation set aboard a bustling Kathmandu microbus.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

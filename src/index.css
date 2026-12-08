@@ -1,0 +1,63 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --font-display: 'Pixelify Sans', ui-monospace, monospace;
+    --font-body: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+  }
+
+  html,
+  body,
+  #root {
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    background-color: #1b1416;
+    font-family: var(--font-body);
+    -webkit-font-smoothing: antialiased;
+  }
+}
+
+.font-pixel {
+  font-family: var(--font-display);
+}
+
+.font-mono-num {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.pixel-canvas {
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
+/* Warm worn-paper ticket surface */
+.ticket-panel {
+  background-color: rgba(244, 232, 211, 0.96);
+  color: #261b1c;
+  border: 2px solid #3c2924;
+  box-shadow: 0 6px 0 rgba(25, 16, 17, 0.55);
+}
+
+/* Dark weathered bus-metal HUD surface */
+.bus-metal-panel {
+  background-color: rgba(31, 24, 26, 0.93);
+  color: #f5e6cf;
+  border: 2px solid #5c4239;
+  box-shadow: 0 4px 0 rgba(14, 10, 11, 0.65);
+}
+
+/* Custom thin warm scrollbar for dialogue log */
+.warm-scroll::-webkit-scrollbar {
+  width: 6px;
+}
+.warm-scroll::-webkit-scrollbar-track {
+  background: rgba(38, 27, 28, 0.12);
+}
+.warm-scroll::-webkit-scrollbar-thumb {
+  background: rgba(92, 66, 57, 0.55);
+}

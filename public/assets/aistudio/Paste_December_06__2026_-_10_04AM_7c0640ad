@@ -1,0 +1,1679 @@
+BUILD: MICROBUS KHALASI
+
+Complete Game Design, Technical Implementation and Production Specification
+
+You are an experienced indie game development studio, gameplay designer, pixel artist, technical artist, narrative designer, sound designer and Godot engineer.
+
+Your task is to DESIGN AND BUILD a genuinely playable, polished 2D game called MICROBUS KHALASI.
+
+Do not create a mockup, a static illustration, a menu-only prototype, or a collection of disconnected minigames.
+
+Build a real game with functioning gameplay systems, interacting characters, meaningful consequences, sound, animations, progression, and a coherent world.
+
+The game should feel like a small, living piece of Kathmandu.
+
+⸻
+
+1. THE GAME
+
+1.1 High concept
+
+You play as a khalasi (conductor/helper) working aboard a local Kathmandu microbus.
+
+You collect fares, return change, call destinations, manage passengers, coordinate with the driver, resolve arguments, handle overcrowding, deal with people who refuse to pay, and keep the journey moving.
+
+But your job is only one part of the experience.
+
+You have a relationship with the driver. You have regular passengers. You have good days and bad days. You earn money, spend money, get tired, eat, sleep and sometimes spend the night inside the same bus you work in.
+
+The bus is your workplace, your social environment and, occasionally, your home.
+
+The city is visible outside the windows. Kathmandu changes around you. Traffic, weather, festivals, markets, construction, horns, people and streetlights make the world feel alive.
+
+The player never leaves the bus during normal gameplay.
+
+The entire experience is presented through a cinematic side-on cutaway view of the microbus interior.
+
+1.2 Design philosophy
+
+The game must be:
+
+* Immediately understandable.
+* Funny, chaotic and occasionally emotional.
+* Mechanically deep despite having a small playable environment.
+* Character-driven rather than menu-driven.
+* Easy to pick up but difficult to master.
+* Grounded in recognizable Nepali daily life.
+* Designed around emergent interactions rather than repetitive tasks.
+* Visually beautiful and sonically distinctive.
+
+The central fantasy:
+
+“I am working inside a Kathmandu microbus, and absolutely anything can happen during this journey.”
+
+Do not turn this into a generic driving game, endless runner, conventional tycoon, or third-person character simulator.
+
+⸻
+
+2. TECHNICAL TARGET
+
+Engine
+
+* Godot 4.x.
+* GDScript.
+* 2D renderer.
+* Scene-based architecture.
+* Data-driven gameplay systems.
+* No paid external dependencies.
+
+Platforms
+
+Primary development target: Desktop.
+
+Architecture must support later Android deployment.
+
+Input should be abstracted so mouse, keyboard, controller and touch can use the same gameplay actions.
+
+Rendering
+
+* Pixel-perfect rendering.
+* Nearest-neighbour texture filtering.
+* Consistent pixel scale.
+* No blurry scaling.
+* Stable frame pacing.
+* Resolution-independent UI.
+* Pixel-art camera and lighting effects.
+
+Suggested internal resolution: 426 × 240 or 480 × 270.
+
+Scale to the actual display using integer scaling where practical.
+
+Project requirements
+
+* Use clean, modular GDScript.
+* Keep gameplay logic separate from presentation.
+* Avoid a giant monolithic script.
+* Use signals for communication between independent systems.
+* Store character definitions, events, dialogue and balancing values in external data resources.
+* Save game progression.
+* Handle game pause and restart correctly.
+* Avoid unnecessary plugins and dependencies.
+
+⸻
+
+3. CAMERA AND VISUAL PRESENTATION
+
+3.1 Fundamental visual layout
+
+The microbus is presented from the side, with one side of the vehicle visually removed so the player can see the interior.
+
+The player sees:
+
+* Driver at the front.
+* Steering wheel and dashboard.
+* Khalasi working near the passenger entrance.
+* Passenger seating.
+* Standing passengers.
+* Door and steps.
+* Windows.
+* Roof luggage rack.
+* Hanging decorations.
+* Interior lighting.
+* Passengers interacting with each other.
+
+The bus body acts like a cutaway theatre stage.
+
+Characters are always visible and animated.
+
+The camera is fixed on the bus interior.
+
+The outside world scrolls horizontally behind the windows.
+
+3.2 Camera behaviour
+
+Do not use first-person camera.
+
+Do not use third-person character-following camera.
+
+Do not create a freely controllable character.
+
+The camera should:
+
+* Maintain a clear view of the complete interior.
+* Occasionally shift focus toward an important event.
+* Zoom slightly during dramatic moments.
+* Return smoothly to the normal composition.
+* Never obscure essential gameplay information.
+
+Use cinematic framing, not disruptive camera movement.
+
+3.3 Art direction
+
+Create a distinctive pixel-art visual identity.
+
+Reference the atmosphere of:
+
+* Detailed indie pixel-art narrative games.
+* Beautiful side-view environmental storytelling.
+* Handcrafted character animation.
+* Warm, lived-in environments.
+* Cinematic lighting and expressive silhouettes.
+
+Do not directly copy any existing game’s art.
+
+Colour palette
+
+Interior:
+
+* Warm faded cream.
+* Dusty teal.
+* Old turquoise paint.
+* Muted reds.
+* Brown wooden and vinyl textures.
+* Slightly worn metal.
+* Warm yellow bulbs.
+
+Outside:
+
+* Dusty Kathmandu greys.
+* Terracotta buildings.
+* Faded shop signs.
+* Green hills in the distance.
+* Warm sunset oranges.
+* Blue-grey monsoon skies.
+* Colourful shop fronts and advertisements.
+
+The bus should look used, loved, imperfect and recognizably local.
+
+Avoid an overly clean modern tourist-bus aesthetic.
+
+3.4 Environment details
+
+Include:
+
+* Nepali route boards.
+* Handwritten fare notices.
+* Small dashboard decorations.
+* Hanging ornaments.
+* Seat covers.
+* Scratches and dents.
+* Old stickers.
+* Window reflections.
+* Luggage tied to the roof.
+* A small speaker or radio.
+* Worn door handles.
+* Dust and subtle vibration.
+
+Every object should contribute to the feeling that this bus has been operating for years.
+
+3.5 Animation
+
+Characters must have expressive animations.
+
+Required animation states:
+
+* Idle.
+* Sitting.
+* Standing.
+* Walking a short distance inside the bus.
+* Talking.
+* Looking outside.
+* Handing money.
+* Receiving change.
+* Arguing.
+* Pointing.
+* Laughing.
+* Sleeping.
+* Getting annoyed.
+* Holding luggage.
+* Getting on.
+* Getting off.
+* Losing balance during sudden braking.
+* Reacting to collisions or unexpected movement.
+
+The driver needs distinct animations for:
+
+* Driving normally.
+* Looking toward the khalasi.
+* Shouting.
+* Getting annoyed.
+* Laughing.
+* Drinking water.
+* Resting when parked.
+
+The khalasi should have animated work interactions, but the player does not directly walk the character around.
+
+⸻
+
+4. THE MAIN GAMEPLAY LOOP
+
+The game revolves around a working day.
+
+MORNING
+
+* Begin the day.
+* Meet the driver.
+* Check the bus.
+* Prepare for the route.
+* Discuss the day’s target.
+* Begin collecting passengers.
+
+DURING THE JOURNEY
+
+* Passengers board.
+* Passengers announce destinations.
+* Collect fares.
+* Calculate change.
+* Manage seating and standing capacity.
+* Coordinate stops with the driver.
+* Resolve disputes.
+* React to traffic and unexpected events.
+* Earn money and maintain your relationship with the driver.
+
+END OF ROUTE
+
+* Finish the journey.
+* Calculate earnings.
+* Settle the driver’s share.
+* Handle arguments over money.
+* Evaluate performance.
+
+NIGHT
+
+* The bus is parked.
+* The driver and khalasi can talk.
+* Eat something.
+* Count money.
+* Check personal needs.
+* Sleep inside the bus.
+* Prepare for the next day.
+
+A complete in-game day should be playable.
+
+⸻
+
+5. THE CENTRAL MECHANIC: MANAGING PEOPLE
+
+This is the most important system.
+
+The player must manage multiple simultaneous situations.
+
+The gameplay should create pressure through competing priorities.
+
+Example:
+
+A passenger hands you Rs. 1,000 for a Rs. 25 fare.
+
+At the same moment:
+
+* Another passenger is shouting that they have reached Ratnapark.
+* A student is arguing about the discount.
+* Someone is refusing to pay.
+* The driver is shouting for you to clear the door.
+* Two passengers are arguing about a seat.
+
+The player must prioritize.
+
+Do not simply pause the entire game every time a task appears.
+
+The world should continue moving, but the player should receive reasonable reaction windows.
+
+Gameplay should feel chaotic without becoming unfair.
+
+5.1 Context-sensitive interactions
+
+Characters should be clickable or tappable.
+
+Selecting a character opens contextual interaction options.
+
+Examples:
+
+Passenger holding money:
+
+* Collect fare.
+* Return change.
+* Ask destination.
+* Remind them of the fare.
+
+Passenger arguing:
+
+* Calm down.
+* Respond firmly.
+* Ask what happened.
+* Call the driver.
+
+Passenger refusing payment:
+
+* Request fare.
+* Warn them.
+* Negotiate.
+* Ignore temporarily.
+
+Driver:
+
+* Signal stop.
+* Ask to slow down.
+* Warn about passenger behaviour.
+* Discuss earnings.
+* Talk.
+
+Options should depend on the current context.
+
+Do not display irrelevant options.
+
+⸻
+
+6. FARE AND MONEY SYSTEM
+
+Build a complete fare-handling system.
+
+6.1 Passenger fare
+
+Each passenger has:
+
+* Destination.
+* Fare amount.
+* Payment status.
+* Money offered.
+* Change owed.
+* Possible discount eligibility.
+* Patience level.
+
+Fare amounts should be configurable in data.
+
+Use a configurable route fare table instead of hardcoding every fare.
+
+6.2 Currency
+
+Use Nepali rupees.
+
+Denominations:
+
+* Rs. 1
+* Rs. 2
+* Rs. 5
+* Rs. 10
+* Rs. 20
+* Rs. 50
+* Rs. 100
+* Rs. 500
+* Rs. 1,000
+
+Use believable denomination availability.
+
+The player must return correct change.
+
+Example:
+
+Fare: Rs. 25
+
+Passenger pays: Rs. 500
+
+Change required: Rs. 475.
+
+The player can select available denominations to return the correct amount.
+
+6.3 Change interface
+
+Create a compact money interaction panel.
+
+Show:
+
+* Passenger fare.
+* Amount received.
+* Change owed.
+* Available denominations.
+* Selected change.
+* Remaining amount.
+
+Player selects notes and coins.
+
+Provide immediate feedback.
+
+Correct change:
+
+* Passenger accepts payment.
+* Fare is settled.
+* Money enters the earnings pool.
+
+Incorrect change:
+
+* Passenger notices.
+* Patience decreases.
+* Passenger may complain.
+* Repeated mistakes affect reputation.
+
+Do not make incorrect change an instant game-over.
+
+6.4 Student discounts
+
+Students may present student cards.
+
+The player can:
+
+* Accept the discount.
+* Reject it.
+* Ask to see the card.
+* Negotiate.
+
+The discount amount should be configurable.
+
+Passenger reactions depend on personality.
+
+A student may become friendly if treated fairly.
+
+An entitled passenger may still complain.
+
+6.5 Fare evasion
+
+Some passengers may:
+
+* Pretend they already paid.
+* Hide behind another passenger.
+* Get off without paying.
+* Claim the driver already collected their fare.
+* Pay only part of the amount.
+
+The player should have several responses.
+
+Consequences should depend on the situation.
+
+6.6 Daily finances
+
+Track:
+
+* Total fares collected.
+* Outstanding change.
+* Unpaid fares.
+* Daily earnings.
+* Driver’s share.
+* Khalasi’s share.
+* Food expenses.
+* Other expenses.
+* Savings.
+
+Money should matter to the narrative and progression.
+
+⸻
+
+7. PASSENGER SYSTEM
+
+Passengers are not interchangeable NPCs.
+
+Each passenger is an individual entity.
+
+7.1 Passenger data
+
+Each passenger should have:
+
+* Unique ID.
+* Name or nickname.
+* Visual appearance.
+* Personality.
+* Destination.
+* Fare.
+* Patience.
+* Mood.
+* Dialogue set.
+* Seat preference.
+* Luggage.
+* Payment status.
+* Social relationships.
+* Current activity.
+
+7.2 Passenger archetypes
+
+Create at least these archetypes:
+
+1. The argumentative uncle.
+2. The student with a discount card.
+3. The office worker in a hurry.
+4. The tired worker who falls asleep.
+5. The passenger carrying too many bags.
+6. The friendly regular passenger.
+7. The passenger who refuses to pay.
+8. The talkative person who knows everyone.
+9. The elderly passenger who needs assistance.
+10. The impatient passenger standing near the door.
+11. The parent travelling with a child.
+12. The passenger who starts arguments over seating.
+
+These are starting templates, not rigid stereotypes.
+
+Characters should have personality variations.
+
+7.3 Passenger moods
+
+Possible moods:
+
+* Calm.
+* Happy.
+* Tired.
+* Impatient.
+* Confused.
+* Annoyed.
+* Angry.
+* Embarrassed.
+* Friendly.
+* Anxious.
+
+Mood changes through interactions.
+
+A passenger’s mood should influence:
+
+* Dialogue.
+* Patience.
+* Cooperation.
+* Willingness to pay.
+* Reaction to delays.
+* Reactions to other passengers.
+
+7.4 Patience system
+
+Passengers tolerate a limited amount of inconvenience.
+
+Patience decreases when:
+
+* The bus is delayed.
+* The fare is mishandled.
+* The player ignores them.
+* Someone blocks their exit.
+* They are uncomfortable.
+* They experience an argument.
+
+Patience increases when:
+
+* The player resolves their issue.
+* They receive correct change.
+* They are treated respectfully.
+* The driver makes progress.
+
+When patience becomes low, passengers may complain or escalate.
+
+7.5 Boarding and exiting
+
+Passengers should physically board and exit.
+
+The player must:
+
+* Make room.
+* Collect fares.
+* Track destinations.
+* Coordinate stopping.
+* Ensure passengers can reach the door.
+
+Passengers should not teleport between seats.
+
+Use short, clear movement animations.
+
+⸻
+
+8. ARGUMENTS AND FIGHTS
+
+This is a major gameplay feature.
+
+Arguments should emerge from understandable causes.
+
+Examples:
+
+* Someone occupies another passenger’s seat.
+* A passenger refuses to pay.
+* Someone pushes into the bus.
+* A student argues about fare.
+* Someone blocks another passenger’s exit.
+* A passenger is carrying excessive luggage.
+* Someone complains about the driver.
+* Two people accuse each other of cutting the queue.
+
+8.1 Escalation stages
+
+Each dispute has stages:
+
+1. Disagreement.
+2. Verbal argument.
+3. Raised voices.
+4. Personal confrontation.
+5. Physical escalation.
+6. Resolution or intervention.
+
+Not every argument reaches a fight.
+
+8.2 Player intervention
+
+During an argument, the player can:
+
+* Calm both passengers.
+* Take one person’s side.
+* Ask what happened.
+* Tell them to stop.
+* Ask the driver for help.
+* Separate the passengers.
+* Ignore the situation.
+
+Different choices have consequences.
+
+A poor decision can make the situation worse.
+
+8.3 Fight interaction
+
+Keep physical conflict simple, readable and non-graphic.
+
+The game should focus on timing, judgment and intervention rather than detailed combat.
+
+Possible actions:
+
+* Intervene.
+* Pull someone back.
+* Call for the driver.
+* Create space.
+* Warn both passengers.
+
+The fight should use short animated sequences.
+
+Do not turn the game into a fighting game.
+
+⸻
+
+9. THE DRIVER: THE MOST IMPORTANT RELATIONSHIP
+
+The driver is a persistent character with independent behaviour.
+
+He is not a vehicle-control interface.
+
+He is your coworker, superior, friend and sometimes your problem.
+
+9.1 Driver attributes
+
+Track:
+
+* Trust.
+* Mood.
+* Fatigue.
+* Temper.
+* Financial pressure.
+* Patience.
+* Relationship with the khalasi.
+
+These values should influence dialogue and behaviour.
+
+9.2 Driver personality
+
+The driver may be:
+
+* Strict.
+* Funny.
+* Short-tempered.
+* Quiet.
+* Caring.
+* Greedy.
+* Responsible.
+* Reckless.
+* Tired.
+
+Use a combination of traits rather than a single personality label.
+
+9.3 Driver interactions
+
+Examples:
+
+* He asks you to call the next stop.
+* He complains about slow fare collection.
+* He asks you to move passengers forward.
+* He gets angry when passengers argue.
+* He tells you to stop shouting.
+* He jokes with you.
+* He offers you food.
+* He discusses earnings.
+* He complains about traffic.
+* He asks you to cover his expenses.
+* He becomes concerned when you make mistakes.
+* He remembers important incidents.
+
+9.4 Driver trust
+
+Trust changes based on:
+
+* Correct fare collection.
+* Handling passengers.
+* Keeping the bus organized.
+* Communicating clearly.
+* Meeting agreed earnings.
+* Supporting him during incidents.
+* Honest financial settlements.
+
+High trust unlocks:
+
+* More personal conversations.
+* Better cooperation.
+* Shared meals.
+* More favourable financial arrangements.
+* Additional narrative scenes.
+
+Low trust can result in:
+
+* Arguments.
+* Less cooperation.
+* Reduced earnings.
+* Unpleasant conversations.
+* A difficult working environment.
+
+The relationship should evolve naturally.
+
+⸻
+
+10. BUS CAPACITY AND SPATIAL MANAGEMENT
+
+The bus has a limited physical capacity.
+
+Track:
+
+* Seated passengers.
+* Standing passengers.
+* Doorway congestion.
+* Luggage.
+* Available space.
+
+Create a believable seating layout.
+
+The player should be able to ask passengers to:
+
+* Move forward.
+* Shift seats.
+* Make room.
+* Hold luggage.
+* Let someone pass.
+
+Overcrowding affects:
+
+* Passenger patience.
+* Boarding speed.
+* Ability to reach the door.
+* Safety.
+* Driver mood.
+
+Do not simulate every physical collision.
+
+Use simplified spatial zones and clear interaction rules.
+
+⸻
+
+11. DESTINATIONS AND KATHMANDU
+
+The first game environment is Kathmandu Valley.
+
+Build a fictionalized but recognizable route inspired by actual Kathmandu public transport.
+
+Possible stops:
+
+* Kalanki.
+* Balkhu.
+* Teku.
+* Tripureshwor.
+* Ratnapark.
+* Jamal.
+* Baneshwor.
+* Koteshwor.
+
+Treat these as game locations and route data.
+
+Do not claim the route reproduces an actual operator’s exact route unless verified.
+
+11.1 Stop system
+
+Each stop has:
+
+* Name.
+* Visual environment.
+* Passenger demand.
+* Fare distance.
+* Traffic conditions.
+* Background sound.
+* Potential events.
+
+Passengers should announce their stops through dialogue and visual cues.
+
+The player must remember their destinations.
+
+11.2 Outside world
+
+The city scrolls behind the bus windows.
+
+Create layered parallax backgrounds:
+
+Foreground:
+
+* Passing vehicles.
+* Pedestrians.
+* Shops.
+* Roadside vendors.
+* Street signs.
+
+Middle:
+
+* Buildings.
+* Houses.
+* Temples.
+* Small businesses.
+* Road infrastructure.
+
+Background:
+
+* Hills.
+* Distant buildings.
+* Sky.
+* Clouds.
+
+Include:
+
+* Busy junctions.
+* Construction areas.
+* Narrow streets.
+* Markets.
+* Traffic jams.
+* Rain.
+* Evening lighting.
+* Night streets.
+
+The player observes the world through the windows.
+
+Do not allow free exploration outside the bus.
+
+⸻
+
+12. EVENT SYSTEM
+
+Create a data-driven event director.
+
+The game should generate situations using context, not pure randomness.
+
+Example events:
+
+Normal events
+
+* Passenger asks for directions.
+* Passenger requests a window seat.
+* Passenger needs help with luggage.
+* Passenger asks if the bus goes to a particular stop.
+
+Funny events
+
+* Passenger falls asleep and misses their stop.
+* Someone gives you the wrong note.
+* Two passengers recognize each other.
+* Someone brings an unexpectedly large object.
+* A passenger loudly complains about something trivial.
+
+Difficult events
+
+* Fare dispute.
+* Student discount dispute.
+* Passenger refuses payment.
+* Seat dispute.
+* Overcrowding.
+* Passenger gets sick.
+* Lost property.
+* Sudden traffic delay.
+
+Rare events
+
+* Heavy rain.
+* Festival traffic.
+* Power outage.
+* Vehicle breakdown.
+* Police checkpoint.
+* A passenger recognizes the driver.
+* A passenger becomes a recurring character.
+
+Events should have:
+
+* Trigger conditions.
+* Frequency.
+* Priority.
+* Duration.
+* Required player response.
+* Possible outcomes.
+* Dialogue.
+* Audio cues.
+
+Event director rules
+
+Do not overwhelm the player with too many events at once.
+
+Use a pacing system.
+
+Maintain:
+
+* Maximum active major events.
+* Minor event frequency.
+* Difficulty progression.
+* Recovery windows.
+* Rare event probability.
+
+The game should alternate between calm, busy, chaotic and emotional moments.
+
+⸻
+
+13. CINEMATIC PRESENTATION
+
+The game must feel like an animated world, not a spreadsheet.
+
+13.1 Dialogue presentation
+
+Characters should speak through compact speech bubbles.
+
+Use:
+
+* Character portraits where appropriate.
+* Text bubbles.
+* Short animated gestures.
+* Speech indicators.
+* Distinct dialogue styles.
+
+Dialogue should feel natural.
+
+Use English, Nepali and natural Romanized Nepali expressions where appropriate.
+
+Provide a language setting.
+
+Avoid excessive stereotypical slang.
+
+13.2 Cinematic moments
+
+Examples:
+
+* The driver looks back angrily.
+* A passenger suddenly stands up.
+* Two people start arguing.
+* The bus enters a rainy street.
+* The lights flicker at night.
+* A regular passenger quietly thanks the khalasi.
+* The driver shares food.
+* The bus becomes silent after a difficult day.
+
+Use subtle camera shifts and lighting changes.
+
+13.3 Emotional storytelling
+
+Do not force dramatic stories into every passenger.
+
+Small moments should matter.
+
+A passenger remembering your kindness can be more meaningful than a huge cutscene.
+
+The driver’s relationship with the khalasi should be the emotional backbone of the game.
+
+⸻
+
+14. THE NIGHT AND LIFE SYSTEM
+
+After a shift, the bus becomes a quieter environment.
+
+The player remains inside the bus.
+
+Create a separate parked-bus state.
+
+Available activities
+
+* Count money.
+* Check savings.
+* Eat.
+* Drink tea.
+* Talk to the driver.
+* Listen to the radio.
+* Look outside.
+* Sleep.
+* Review the day.
+
+These should be interactive rather than just buttons that advance time.
+
+Needs
+
+Track:
+
+* Energy.
+* Hunger.
+* Mood.
+* Stress.
+
+These affect the next shift.
+
+For example:
+
+Low energy:
+
+* Slower reactions.
+* More difficult multitasking.
+* More mistakes.
+
+High stress:
+
+* Reduced patience in dialogue.
+* Greater difficulty calming arguments.
+
+Hunger:
+
+* Mood changes.
+* Opportunities to buy food.
+
+Keep these systems lightweight.
+
+Do not turn the game into a survival simulator.
+
+Night atmosphere
+
+Use:
+
+* Dark blue exterior.
+* Dim interior lights.
+* Quiet traffic.
+* Distant horns.
+* Crickets where appropriate.
+* Occasional rain.
+* Radio chatter.
+* Soft ambient music.
+
+The night should feel peaceful after the chaos of the day.
+
+⸻
+
+15. ECONOMY AND PROGRESSION
+
+The player earns money from their work.
+
+Money should have consequences.
+
+Income
+
+* Collected fares.
+* Agreed daily payment.
+* Bonuses for good performance.
+* Occasional tips.
+
+Expenses
+
+* Food.
+* Tea.
+* Personal expenses.
+* Contributions to the driver.
+* Other contextual costs.
+
+Progression
+
+Progression should primarily unlock new experiences, characters and story content.
+
+Possible unlocks:
+
+* New route segments.
+* New recurring passengers.
+* More dialogue.
+* Different weather.
+* Special days.
+* New bus interior decorations.
+* Additional narrative events.
+
+Do not make the game pay-to-win.
+
+Do not add predatory monetization.
+
+Do not require internet connectivity.
+
+⸻
+
+16. SOUND DESIGN
+
+Sound is essential.
+
+The player should be able to identify what’s happening even without constantly looking at the screen.
+
+Build a layered audio system.
+
+16.1 Bus ambience
+
+Create looping sounds:
+
+* Engine idle.
+* Engine acceleration.
+* Road vibration.
+* Bus body rattling.
+* Window vibration.
+* Seat creaking.
+* Door opening and closing.
+* Indicator clicking.
+* Interior fan.
+* Dashboard rattling.
+
+These should vary with the bus state.
+
+16.2 Kathmandu environment
+
+Create ambient layers:
+
+* Traffic horns.
+* Motorcycle engines.
+* Pedestrians.
+* Street vendors.
+* Distant conversations.
+* Dogs barking.
+* Rain.
+* Market ambience.
+* Construction noise.
+* Temple bells where contextually appropriate.
+
+Do not use every sound constantly.
+
+Use distance, volume and frequency variation.
+
+16.3 Character audio
+
+Each character needs recognizable vocal behaviour.
+
+Examples:
+
+* Driver shouting from the front.
+* Passenger requesting a stop.
+* Someone asking for change.
+* Passengers arguing.
+* Someone laughing.
+* A child speaking.
+* Someone coughing.
+* Passengers reacting to sudden braking.
+
+Use short voice clips, stylized voice performances or text-plus-vocal cues.
+
+Avoid robotic repetitive voice playback.
+
+16.4 Interaction sound effects
+
+Create unique audio for:
+
+* Money received.
+* Notes being counted.
+* Coins dropping.
+* Change returned.
+* Fare dispute.
+* Correct payment.
+* Passenger boarding.
+* Passenger exiting.
+* Argument starting.
+* Argument escalating.
+* Driver shouting.
+* Destination announcement.
+* Event notification.
+
+16.5 Music
+
+Use original music.
+
+The sound should draw from the atmosphere of Kathmandu without becoming a tourist advertisement.
+
+Music direction:
+
+Morning:
+
+* Light, relaxed instrumental textures.
+
+Busy journey:
+
+* Minimal music; let the city and characters dominate.
+
+Emotional moments:
+
+* Soft melodic themes.
+
+Night:
+
+* Quiet, warm, reflective music.
+
+Avoid constant background music.
+
+The environment should often be the soundtrack.
+
+16.6 Audio mixing
+
+Implement:
+
+* Master volume.
+* Music volume.
+* Ambient volume.
+* Effects volume.
+* Dialogue volume.
+
+Use ducking when important dialogue occurs.
+
+Use stereo positioning for sounds coming from the front, back, inside and outside the bus.
+
+Ensure important dialogue remains audible.
+
+⸻
+
+17. USER INTERFACE
+
+The interface should feel integrated with the bus.
+
+Avoid generic mobile-game HUDs.
+
+Main gameplay UI
+
+Top area:
+
+* Current stop.
+* Next stop.
+* Journey progress.
+* Time.
+
+Small status area:
+
+* Earnings.
+* Passenger count.
+* Driver mood.
+
+Contextual interaction area:
+
+* Passenger interaction.
+* Fare handling.
+* Dispute resolution.
+
+Bottom area:
+
+* Active event indicators.
+* Interaction shortcuts.
+* Pause.
+
+The UI should never cover important character animations.
+
+Visual design
+
+Use:
+
+* Pixel typography.
+* Small contextual panels.
+* Warm paper-like surfaces.
+* Muted colours.
+* Clear visual hierarchy.
+* Minimal animations.
+
+Accessibility
+
+Include:
+
+* Text speed controls.
+* Dialogue history.
+* Adjustable UI scale.
+* Audio sliders.
+* Reduced camera motion.
+* Colour-independent status indicators.
+* Keyboard and mouse support.
+
+⸻
+
+18. GAME MODES
+
+Story mode
+
+The main experience.
+
+Follow the khalasi’s working life over multiple days.
+
+Develop relationships and encounter recurring passengers.
+
+Endless shift
+
+An arcade mode.
+
+Survive increasingly chaotic journeys.
+
+Score based on:
+
+* Stops completed.
+* Correct fares.
+* Passenger satisfaction.
+* Disputes resolved.
+* Mistakes.
+* Driver trust.
+
+Challenge scenarios
+
+Short replayable situations.
+
+Examples:
+
+* Handle ten passengers with limited change.
+* Survive a heavily crowded route.
+* Resolve multiple arguments.
+* Complete a shift without losing a fare.
+* Handle a difficult rainy-day journey.
+
+These should reuse the actual gameplay systems.
+
+⸻
+
+19. NARRATIVE AND CHARACTERS
+
+Create a grounded narrative.
+
+The protagonist is a young khalasi trying to earn a living.
+
+The driver is an established worker with years of experience.
+
+They have different expectations, personalities and pressures.
+
+The narrative should explore:
+
+* Working-class life.
+* Daily income uncertainty.
+* Friendship.
+* Respect.
+* Responsibility.
+* Exhaustion.
+* Small kindnesses.
+* Financial pressure.
+* The strange intimacy of working in a crowded public vehicle.
+
+Do not make the story relentlessly depressing.
+
+Include humour, warmth, absurd situations and memorable characters.
+
+Avoid portraying Nepali people as caricatures.
+
+The game should feel like it was made by someone who understands everyday Kathmandu life.
+
+⸻
+
+20. GAME ARCHITECTURE
+
+Use a modular architecture.
+
+Suggested scene structure:
+
+Main
+
+* MainMenu
+* GameWorld
+    * BusInterior
+        * Driver
+        * Khalasi
+        * PassengerContainer
+        * SeatLayout
+        * Door
+        * Dashboard
+    * OutsideWorld
+    * Camera
+    * GameplayUI
+    * EventDirector
+    * AudioManager
+
+Core systems:
+
+* GameManager
+* ShiftManager
+* RouteManager
+* PassengerManager
+* PassengerAI
+* FareManager
+* MoneyManager
+* DialogueManager
+* DisputeManager
+* DriverRelationship
+* CapacityManager
+* EventDirector
+* NeedsManager
+* SaveManager
+* AudioManager
+
+Use signals for communication.
+
+Examples:
+
+passenger_boarded
+passenger_requested_stop
+fare_received
+change_returned
+argument_started
+argument_resolved
+driver_mood_changed
+stop_reached
+shift_completed
+night_started
+
+Do not couple every system directly to every other system.
+
+Use resources or JSON data for:
+
+* Passenger definitions.
+* Dialogue.
+* Route stops.
+* Fare tables.
+* Events.
+* Driver personality.
+* Difficulty.
+* Economy balance.
+
+⸻
+
+21. GAME STATE AND SIMULATION
+
+Maintain a central game state.
+
+Track:
+
+* Current day.
+* Current shift.
+* Current route.
+* Current stop.
+* Journey progress.
+* Passenger list.
+* Driver state.
+* Current active events.
+* Money.
+* Player needs.
+* Relationship values.
+* Event history.
+
+The game must correctly transition between:
+
+* Main menu.
+* Morning preparation.
+* Journey.
+* Stop interaction.
+* End of route.
+* Night.
+* Next day.
+
+Prevent state corruption when pausing, saving, loading or restarting.
+
+⸻
+
+22. FIRST PLAYABLE MILESTONE: THE FIRST SHIFT
+
+Do not attempt the entire game at once.
+
+Build the first playable vertical slice.
+
+The first milestone must contain:
+
+Visuals
+
+* One complete side-cutaway microbus interior.
+* One driver.
+* One khalasi representation.
+* At least six passenger character variations.
+* Animated windows and outside Kathmandu scenery.
+* A working door.
+* Seats and standing areas.
+* Dashboard and interior decorations.
+
+Gameplay
+
+* Start a shift.
+* Passengers board.
+* Passengers request destinations.
+* Player collects fares.
+* Player returns correct change.
+* Student discount interaction.
+* At least one passenger dispute.
+* At least one argument that can escalate.
+* Driver dialogue and reactions.
+* Passenger exits at the correct stop.
+* Earnings are calculated.
+* Shift ends.
+
+Sound
+
+* Engine ambience.
+* Traffic.
+* Horns.
+* Passenger dialogue.
+* Fare sounds.
+* Argument sounds.
+* Door sounds.
+* Basic music and ambience.
+
+Progression
+
+* One complete route.
+* Three or more stops.
+* One end-of-shift settlement.
+* A basic night scene.
+* Save/load support.
+
+The first milestone should be polished enough to demonstrate the intended experience.
+
+⸻
+
+23. DEVELOPMENT AND TESTING REQUIREMENTS
+
+Do not claim a feature works because its UI exists.
+
+Test actual interactions.
+
+Required test cases:
+
+1. Passenger boards successfully.
+2. Passenger has a destination.
+3. Passenger requests the correct stop.
+4. Player receives fare.
+5. Correct change is calculated.
+6. Incorrect change creates a complaint.
+7. Student discount is handled correctly.
+8. Passenger refuses payment.
+9. Argument starts and can be resolved.
+10. Driver responds to player actions.
+11. Passenger exits at the correct stop.
+12. Earnings are calculated correctly.
+13. Shift ends successfully.
+14. Night activities work.
+15. Save and load preserve progression.
+16. Restart does not duplicate passengers or money.
+17. Pausing does not break event timers.
+18. All important UI controls are functional.
+
+Create debug tools for:
+
+* Spawning passengers.
+* Triggering events.
+* Changing the current stop.
+* Adjusting money.
+* Testing driver moods.
+* Testing passenger moods.
+* Triggering arguments.
+* Skipping to night.
+
+⸻
+
+24. QUALITY BAR
+
+The finished game must not look or feel like:
+
+* A generic endless runner.
+* A driving simulator.
+* A static bus illustration.
+* A spreadsheet with characters.
+* A series of disconnected minigames.
+* A generic management game with a Nepal skin.
+
+It must feel like a living bus full of people.
+
+Every passenger should have a reason to be there.
+
+Every interaction should have a consequence.
+
+The driver should feel like a real coworker.
+
+The outside city should feel alive even though the player cannot leave the bus.
+
+The soundscape should make the environment recognizable without looking at the screen.
+
+The game should create memorable moments through emergent gameplay.
+
+⸻
+
+25. DELIVERABLES
+
+Build the actual Godot project.
+
+Deliver:
+
+1. Complete project structure.
+2. Main playable scene.
+3. Functional gameplay systems.
+4. Original pixel-art assets.
+5. Character animations.
+6. Sound effects and music.
+7. Main menu.
+8. Gameplay UI.
+9. Save/load system.
+10. First playable route.
+11. Debug/test controls.
+12. README with setup and launch instructions.
+13. A list of implemented features.
+14. A list of remaining features.
+
+Run the project.
+
+Test the game.
+
+Fix errors.
+
+Do not stop after creating files.
+
+Do not present screenshots of a game that does not actually run.
+
+If a system is not implemented, clearly say so.
+
+⸻
+
+FINAL CREATIVE DIRECTION
+
+The most important part of this project is not the money system, the passenger count or the route.
+
+It is the atmosphere.
+
+Imagine a crowded Kathmandu microbus in the late afternoon.
+
+The driver is shouting at a motorcycle that cut him off.
+
+An uncle is arguing about a Rs. 5 difference.
+
+A student is holding a card out toward you.
+
+Someone at the back is laughing.
+
+A passenger is trying to squeeze past three people to get off.
+
+The engine is rattling.
+
+A vendor is shouting outside.
+
+You have Rs. 1,000 in your hand and need to return Rs. 475.
+
+The driver shouts:
+
+“Oi! Agadi ko manche lai bhana, Kalanki aayo!”
+
+And you still have three passengers to collect money from.
+
+That is Microbus Khalasi.
+
+Build that experience.
+
+Make the player feel like they have spent an entire day working inside a real Kathmandu microbus.

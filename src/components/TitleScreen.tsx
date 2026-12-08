@@ -1,0 +1,125 @@
+import { Award, ClipboardList, Settings, Trophy } from 'lucide-react';
+import { NEPALI_MONTHS } from '../game/data/routes';
+import { getCareerStageDef } from '../game/systems/careerSystem';
+import type { SavedCareer } from '../game/systems/save';
+
+interface TitleScreenProps {
+  saved: SavedCareer | null;
+  onStartNew: () => void;
+  onContinue: () => void;
+  onOpenCareer: () => void;
+  onOpenLeaderboard: () => void;
+  onOpenObjectives: () => void;
+  onOpenSettings: () => void;
+}
+
+export function TitleScreen({
+  saved,
+  onStartNew,
+  onContinue,
+  onOpenCareer,
+  onOpenLeaderboard,
+  onOpenObjectives,
+  onOpenSettings,
+}: TitleScreenProps) {
+  const monthLabel = saved
+    ? NEPALI_MONTHS[(saved.month - 1) % NEPALI_MONTHS.length]
+    : NEPALI_MONTHS[0];
+  const stageLabel = saved?.career?.stage
+    ? getCareerStageDef(saved.career.stage).nepaliTitle
+    : 'नयाँ खलासी';
+
+  return (
+    <div
+      className="pointer-events-none absolute inset-0 z-20 flex flex-col justify-between p-4 sm:p-7"
+      aria-label="Title screen"
+    >
+      <div className="pointer-events-auto max-w-[360px] rounded-xl border-2 border-[#3c2924] bg-[#24191b]/94 p-5 text-[#f6ead4] shadow-[0_8px_0_rgba(16,10,12,0.7)]">
+        <div className="text-[11px] font-semibold tracking-[0.16em] text-[#f2be5c] uppercase">
+          कलंकी · बल्खु · टेकु · रत्नपार्क · कोटेश्वर
+        </div>
+
+        <h1 className="font-pixel mt-1 text-3xl leading-none text-[#fff5e2] sm:text-4xl">
+          KHALASI
+        </h1>
+
+        <p className="mt-2 text-xs leading-relaxed text-[#dfd0ba]">
+          Begin as a Kathmandu microbus khalasi, serve recurring commuters,
+          upgrade your bus, unlock Driver Mode, and climb the Valley standings.
+        </p>
+
+        <div className="mt-4 flex flex-wrap items-center gap-2">
+          {saved ? (
+            <>
+              <button
+                type="button"
+                data-start="true"
+                onClick={onContinue}
+                className="min-h-[42px] cursor-pointer rounded-lg border-2 border-[#3c2924] bg-[#f4be55] px-4 py-2 text-sm font-extrabold text-[#231618] hover:bg-[#ffcf6e]"
+              >
+                Continue ({stageLabel})
+              </button>
+              <button
+                type="button"
+                onClick={onStartNew}
+                className="min-h-[42px] cursor-pointer rounded-lg border border-[#6e5248] bg-[#362628] px-3.5 py-2 text-xs font-bold text-[#f3e3ca] hover:bg-[#473335]"
+              >
+                New Game
+              </button>
+            </>
+          ) : (
+            <button
+              type="button"
+              data-start="true"
+              onClick={onStartNew}
+              className="min-h-[42px] cursor-pointer rounded-lg border-2 border-[#3c2924] bg-[#f4be55] px-5 py-2 text-sm font-extrabold text-[#231618] hover:bg-[#ffcf6e]"
+            >
+              Start Route
+            </button>
+          )}
+        </div>
+
+        <div className="mt-3 grid grid-cols-2 gap-1.5 border-t border-[#4a3632] pt-3">
+          <button
+            type="button"
+            onClick={onOpenCareer}
+            className="flex cursor-pointer items-center justify-center gap-1.5 rounded-md border border-[#5c4239] bg-[#302123] px-2.5 py-1.5 text-[11px] font-bold text-[#f5e7cf] hover:border-[#f4be55]"
+          >
+            <Award className="h-3.5 w-3.5 text-[#f4be55]" />
+            <span>Career / Garage</span>
+          </button>
+          <button
+            type="button"
+            onClick={onOpenLeaderboard}
+            className="flex cursor-pointer items-center justify-center gap-1.5 rounded-md border border-[#5c4239] bg-[#302123] px-2.5 py-1.5 text-[11px] font-bold text-[#f5e7cf] hover:border-[#f4be55]"
+          >
+            <Trophy className="h-3.5 w-3.5 text-[#f4be55]" />
+            <span>Leaderboards</span>
+          </button>
+          <button
+            type="button"
+            onClick={onOpenObjectives}
+            className="flex cursor-pointer items-center justify-center gap-1.5 rounded-md border border-[#5c4239] bg-[#302123] px-2.5 py-1.5 text-[11px] font-bold text-[#f5e7cf] hover:border-[#f4be55]"
+          >
+            <ClipboardList className="h-3.5 w-3.5 text-[#f4be55]" />
+            <span>Objectives</span>
+          </button>
+          <button
+            type="button"
+            onClick={onOpenSettings}
+            className="flex cursor-pointer items-center justify-center gap-1.5 rounded-md border border-[#5c4239] bg-[#302123] px-2.5 py-1.5 text-[11px] font-bold text-[#f5e7cf] hover:border-[#f4be55]"
+          >
+            <Settings className="h-3.5 w-3.5 text-[#f4be55]" />
+            <span>Settings</span>
+          </button>
+        </div>
+
+        {saved && (
+          <div className="font-mono-num mt-2.5 text-[11px] text-[#cbb79e]">
+            Rs. {saved.cash.toLocaleString()} · {monthLabel} Year {saved.year}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
