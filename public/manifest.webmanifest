@@ -1,0 +1,10 @@
+{
+  "name": "Microbus Khalasi",
+  "short_name": "Khalasi",
+  "description": "A side-cutaway 2D pixel-art life and conductor simulation set aboard a bustling Kathmandu microbus.",
+  "start_url": "/",
+  "display": "standalone",
+  "orientation": "landscape",
+  "background_color": "#1b1416",
+  "theme_color": "#1b1416"
+}

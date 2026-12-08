@@ -6,6 +6,11 @@ import {
 import { DriverControlsBar } from './components/DriverControlsBar';
 import { EventBanner } from './components/EventBanner';
 import { HudTopBar } from './components/HudTopBar';
+import {
+  LandscapeGuard,
+  tryLockLandscape,
+  useIsPortrait,
+} from './components/LandscapeGuard';
 import { LeaderboardModal } from './components/LeaderboardModal';
 import { DriverPromotedModal, PauseModal } from './components/Modals';
 import { ObjectivesModal } from './components/ObjectivesModal';
@@ -86,12 +91,22 @@ export default function App() {
   const [hoverCursor, setHoverCursor] = useState(false);
   const [bubble, setBubble] = useState<SpeechBubbleItem | null>(null);
 
+  const isPortrait = useIsPortrait();
+
   const anyModalOpen =
     careerOpen ||
     leaderboardOpen ||
     objectivesOpen ||
     titleSettingsOpen ||
     activeSettlement !== null;
+
+  useEffect(() => {
+    if (!isPortrait) return;
+    keysRef.current.left = false;
+    keysRef.current.right = false;
+    touchDirRef.current = 0;
+    managerRef.current?.setDriverInput({ throttle: false, brake: false });
+  }, [isPortrait]);
 
   const syncHud = useCallback(() => {
     setHudVersion((v) => v + 1);
@@ -105,6 +120,16 @@ export default function App() {
 
   const ensureAudio = useCallback(() => {
     soundRef.current.unlock(managerRef.current!.state.settings);
+  }, []);
+
+  const maybeLockTouchLandscape = useCallback(() => {
+    if (
+      typeof window !== 'undefined' &&
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(pointer: coarse)').matches
+    ) {
+      void tryLockLandscape();
+    }
   }, []);
 
   const closeAllOverlays = useCallback(() => {
@@ -123,19 +148,21 @@ export default function App() {
     const mgr = managerRef.current!;
     mgr.startNew(null, true);
     ensureAudio();
+    maybeLockTouchLandscape();
     saveCareer(mgr.state);
     closeAllOverlays();
     syncHud();
-  }, [closeAllOverlays, ensureAudio, syncHud]);
+  }, [closeAllOverlays, ensureAudio, maybeLockTouchLandscape, syncHud]);
 
   const handleContinue = useCallback(() => {
     const loaded = loadCareer();
     const mgr = managerRef.current!;
     mgr.startNew(loaded, true);
     ensureAudio();
+    maybeLockTouchLandscape();
     closeAllOverlays();
     syncHud();
-  }, [closeAllOverlays, ensureAudio, syncHud]);
+  }, [closeAllOverlays, ensureAudio, maybeLockTouchLandscape, syncHud]);
 
   const presentSettlement = useCallback((settlement: JourneySettlement) => {
     shownSettlementIdRef.current = settlement.journeyId;
@@ -386,7 +413,9 @@ export default function App() {
   // Sync body dataset attributes for deterministic QA inspection
   useEffect(() => {
     const s = managerRef.current!.state;
-    if (s.phase === 'TITLE') {
+    if (isPortrait) {
+      document.body.dataset.state = 'paused';
+    } else if (s.phase === 'TITLE') {
       document.body.dataset.state = 'title';
     } else if (s.phase === 'DRIVER_PROMOTED') {
       document.body.dataset.state = 'gameover';
@@ -395,10 +424,11 @@ export default function App() {
     } else {
       document.body.dataset.state = 'playing';
     }
+    document.body.dataset.orientation = isPortrait ? 'portrait' : 'landscape';
     document.body.dataset.driverState = s.driver.state;
     document.body.dataset.playerRole = s.career.role;
     document.body.dataset.stopIndex = String(s.currentStopIndex);
-  }, [hudVersion, anyModalOpen]);
+  }, [hudVersion, anyModalOpen, isPortrait]);
 
   // Custom Audio Track Playback Sync
   useEffect(() => {
@@ -526,7 +556,7 @@ export default function App() {
   const handleCanvasPointerMove = useCallback(
     (e: React.PointerEvent<HTMLCanvasElement>) => {
       const s = managerRef.current!.state;
-      if (s.phase !== 'PLAYING' || s.paused || anyModalOpen) {
+      if (s.phase !== 'PLAYING' || s.paused || anyModalOpen || isPortrait) {
         rendererRef.current.setHover(null);
         setHoverCursor(false);
         return;
@@ -537,14 +567,14 @@ export default function App() {
       rendererRef.current.setHover(hit);
       setHoverCursor(hit !== null);
     },
-    [anyModalOpen, clientToLogical]
+    [anyModalOpen, clientToLogical, isPortrait]
   );
 
   const handleCanvasPointerDown = useCallback(
     (e: React.PointerEvent<HTMLCanvasElement>) => {
       const mgr = managerRef.current!;
       const s = mgr.state;
-      if (s.phase !== 'PLAYING' || s.paused || anyModalOpen) return;
+      if (s.phase !== 'PLAYING' || s.paused || anyModalOpen || isPortrait) return;
       ensureAudio();
 
       // In Driver Mode, clicking door toggles door directly; AI Khalasi handles passengers
@@ -598,7 +628,7 @@ export default function App() {
         syncHud();
       }
     },
-    [anyModalOpen, clientToLogical, ensureAudio, syncHud]
+    [anyModalOpen, clientToLogical, ensureAudio, isPortrait, syncHud]
   );
 
   const handleHandBackChange = useCallback(
@@ -663,6 +693,7 @@ export default function App() {
   // Keyboard controls for Khalasi walking AND Playable Driver Mode (W/S/Space/H)
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
+      if (isPortrait) return;
       const tag = (e.target as HTMLElement | null)?.tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA') return;
 
@@ -817,6 +848,7 @@ export default function App() {
     ensureAudio,
     handleContinue,
     handleStartNew,
+    isPortrait,
     radioOpen,
     savedCareer,
     syncHud,
@@ -860,7 +892,7 @@ export default function App() {
 
       const mgr = managerRef.current!;
       const s = mgr.state;
-      const effectivelyPaused = s.paused || anyModalOpen;
+      const effectivelyPaused = s.paused || anyModalOpen || isPortrait;
       let steppedDt = 0;
       if (!effectivelyPaused) {
         if (s.career.role === 'khalasi') {
@@ -874,7 +906,7 @@ export default function App() {
             s.khalasiMoving = false;
           }
         }
-        steppedDt = mgr.step(dt, anyModalOpen);
+        steppedDt = mgr.step(dt, anyModalOpen || isPortrait);
       } else {
         mgr.clock.setPaused(true);
       }
@@ -992,7 +1024,7 @@ export default function App() {
       cancelAnimationFrame(rafId);
       window.clearTimeout(timeoutId);
     };
-  }, [anyModalOpen, presentSettlement]);
+  }, [anyModalOpen, isPortrait, presentSettlement]);
 
   const manager = managerRef.current!;
   const state = manager.state;
@@ -1003,10 +1035,10 @@ export default function App() {
     : null;
 
   return (
-    <main className="relative flex h-screen w-screen items-center justify-center overflow-hidden bg-[#1a1214] select-none">
+    <main className="relative flex h-[100dvh] w-[100dvw] items-center justify-center overflow-hidden bg-[#1a1214] select-none">
       <audio ref={audioElRef} onEnded={handleNextTrack} />
 
-      <div className="relative aspect-video max-h-full w-full max-w-[177.78vh] overflow-hidden bg-[#1a1214] shadow-2xl">
+      <div className="relative aspect-video max-h-full w-full max-w-[177.78dvh] overflow-hidden bg-[#1a1214] shadow-2xl">
         <canvas
           ref={canvasRef}
           data-testid="game-canvas"
@@ -1343,6 +1375,8 @@ export default function App() {
           onStartNewCareer={handleStartNew}
         />
       )}
+      {/* Enforce Landscape-Only Play */}
+      <LandscapeGuard isPortrait={isPortrait} />
     </main>
   );
 }

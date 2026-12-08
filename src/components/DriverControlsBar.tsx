@@ -32,10 +32,10 @@ export function DriverControlsBar({
   const doorIsOpen = state.doorOpen > 0.5;
 
   if (!isDriver) {
-    // Subtle touch-friendly bottom bar ONLY on touch/narrow viewports for Khalasi mode
+    // Subtle touch-friendly bottom bar on touch/coarse-pointer devices (including phones in landscape)
     return (
       <div
-        className="pointer-events-none absolute right-2 bottom-2 left-2 z-20 flex items-center justify-between gap-2 sm:hidden"
+        className="pointer-events-none absolute right-2 bottom-2 left-2 z-20 flex items-center justify-between gap-2 [@media(hover:hover)_and_(pointer:fine)]:hidden"
         aria-label="Touch khalasi controls"
       >
         <div className="pointer-events-auto flex items-center gap-1.5">

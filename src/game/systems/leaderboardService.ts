@@ -13,7 +13,7 @@ export interface LeaderboardResponse {
   entries: Array<LeaderboardPlayerRecord & { rank: number }>;
   playerRank: number | null;
   playerEntry: (LeaderboardPlayerRecord & { rank: number }) | null;
-  storageBackend: 'local_file' | 'postgres' | 'offline_local';
+  storageBackend: 'local_file' | 'postgres' | 'supabase' | 'offline_local';
   error?: string;
 }
 

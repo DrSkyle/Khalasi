@@ -1,3 +1,4 @@
+import 'dotenv/config';
 import express, { type Request, type Response } from 'express';
 import fs from 'node:fs/promises';
 import path from 'node:path';
@@ -12,10 +13,18 @@ import {
   sortLeaderboardRecords,
   validateJourneyReceipt,
   type JourneyReceiptPayload,
-  type LeaderboardCategory,
   type LeaderboardPlayerRecord,
 } from './src/game/systems/leaderboardValidator';
 import type { CareerStageId } from './src/game/types';
+import {
+  getIsoWeekKey,
+  getMonthKey,
+  parseCategory,
+  SupabaseLeaderboardStore,
+  type DatabaseStatus,
+  type LeaderboardStore,
+  type ProfileUpsertInput,
+} from './src/server/leaderboardStore';
 
 const PORT = Number(process.env.PORT ?? 3000);
 const DATA_DIR = path.resolve(process.cwd(), '.data');
@@ -29,30 +38,6 @@ interface PersistedLeaderboardFile {
   version: 1;
   players: Record<string, LeaderboardPlayerRecord>;
   processedJourneyIds: string[];
-}
-
-interface ProfileUpsertInput {
-  playerId: string;
-  displayName: string;
-  busName: string;
-  avatarColor: string;
-  careerStage: CareerStageId;
-  careerRankOrder: number;
-  reputation: number;
-  weekKey: string;
-  monthKey: string;
-}
-
-interface LeaderboardStore {
-  readonly backendName: 'local_file' | 'postgres';
-  listPlayers(): Promise<LeaderboardPlayerRecord[]>;
-  getPlayer(playerId: string): Promise<LeaderboardPlayerRecord | null>;
-  upsertProfile(input: ProfileUpsertInput): Promise<LeaderboardPlayerRecord>;
-  recordJourney(
-    receipt: JourneyReceiptPayload,
-    weekKey: string,
-    monthKey: string
-  ): Promise<{ duplicate: boolean; record: LeaderboardPlayerRecord | null }>;
 }
 
 class JsonFileLeaderboardStore implements LeaderboardStore {
@@ -488,12 +473,6 @@ class PostgresLeaderboardStore implements LeaderboardStore {
   }
 }
 
-type DatabaseStatus =
-  | 'connected'
-  | 'not_configured'
-  | 'unsupported_scheme'
-  | 'connection_failed';
-
 function classifyPgError(err: unknown): string {
   const code =
     err && typeof err === 'object' && 'code' in err
@@ -515,6 +494,32 @@ async function resolveLeaderboardStore(): Promise<{
   databaseStatus: DatabaseStatus;
   databaseReason?: string;
 }> {
+  const supabaseUrl = process.env.SUPABASE_URL?.trim().replace(/^['"]|['"]$/g, '') ?? '';
+  const supabaseKey =
+    process.env.SUPABASE_SERVICE_ROLE_KEY?.trim().replace(/^['"]|['"]$/g, '') ?? '';
+
+  if (supabaseUrl && supabaseKey) {
+    const supabaseStore = new SupabaseLeaderboardStore({
+      url: supabaseUrl,
+      serviceRoleKey: supabaseKey,
+    });
+    const health = await supabaseStore.verifyConnection();
+    if (health.ok) {
+      console.log('KHALASI leaderboard connected to Supabase database.');
+      return { store: supabaseStore, databaseStatus: 'connected' };
+    }
+    console.warn(
+      `Supabase unavailable (reason=${health.reason ?? 'unknown_error'}); checking DATABASE_URL / local fallback.`
+    );
+    if (!process.env.DATABASE_URL?.trim()) {
+      return {
+        store: new JsonFileLeaderboardStore(),
+        databaseStatus: 'connection_failed',
+        databaseReason: health.reason,
+      };
+    }
+  }
+
   const raw = process.env.DATABASE_URL?.trim();
   const dbUrl = raw ? raw.replace(/^['"]|['"]$/g, '').trim() : '';
   if (!dbUrl) {
@@ -577,36 +582,6 @@ function checkRateLimit(req: Request): boolean {
   return true;
 }
 
-const VALID_CATEGORIES = new Set<LeaderboardCategory>([
-  'lifetime_net_earnings',
-  'weekly_earnings',
-  'monthly_earnings',
-  'completed_journeys',
-  'reputation',
-  'successful_journeys',
-  'career_stage',
-]);
-
-function parseCategory(raw: unknown): LeaderboardCategory {
-  if (typeof raw === 'string' && VALID_CATEGORIES.has(raw as LeaderboardCategory)) {
-    return raw as LeaderboardCategory;
-  }
-  return 'lifetime_net_earnings';
-}
-
-function getIsoWeekKey(date = new Date()): string {
-  const d = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));
-  const day = d.getUTCDay() || 7;
-  d.setUTCDate(d.getUTCDate() + 4 - day);
-  const yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
-  const weekNo = Math.ceil(((d.getTime() - yearStart.getTime()) / 86400000 + 1) / 7);
-  return `${d.getUTCFullYear()}-W${String(weekNo).padStart(2, '0')}`;
-}
-
-function getMonthKey(date = new Date()): string {
-  return `${date.getUTCFullYear()}-${String(date.getUTCMonth() + 1).padStart(2, '0')}`;
-}
-
 export async function createApp() {
   const { store, databaseStatus, databaseReason } = await resolveLeaderboardStore();
   const app = express();
@@ -614,11 +589,14 @@ export async function createApp() {
   app.use(express.json({ limit: '16kb' }));
 
   app.get('/api/health', (_req: Request, res: Response) => {
+    const hasSupabase = Boolean(
+      process.env.SUPABASE_URL?.trim() && process.env.SUPABASE_SERVICE_ROLE_KEY?.trim()
+    );
     res.json({
       ok: true,
       service: 'khalasi-leaderboard-api',
       storageBackend: store.backendName,
-      externalDatabaseConfigured: Boolean(process.env.DATABASE_URL?.trim()),
+      externalDatabaseConfigured: hasSupabase || Boolean(process.env.DATABASE_URL?.trim()),
       databaseStatus,
       ...(databaseReason ? { databaseReason } : {}),
     });

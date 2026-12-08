@@ -61,3 +61,30 @@
 .warm-scroll::-webkit-scrollbar-thumb {
   background: rgba(92, 66, 57, 0.55);
 }
+
+/* Rotate-to-landscape device prompt animation */
+@keyframes khalasi-rotate-device {
+  0%,
+  20% {
+    transform: rotate(0deg);
+  }
+  55%,
+  80% {
+    transform: rotate(-90deg);
+  }
+  100% {
+    transform: rotate(0deg);
+  }
+}
+
+.khalasi-rotate-device {
+  animation: khalasi-rotate-device 2.2s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .khalasi-rotate-device {
+    animation: none;
+    transform: rotate(-90deg);
+  }
+}
+

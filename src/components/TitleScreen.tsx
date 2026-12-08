@@ -31,10 +31,10 @@ export function TitleScreen({
 
   return (
     <div
-      className="pointer-events-none absolute inset-0 z-20 flex flex-col justify-between p-4 sm:p-7"
+      className="pointer-events-none absolute inset-0 z-20 flex flex-col justify-between p-3 sm:p-6"
       aria-label="Title screen"
     >
-      <div className="pointer-events-auto max-w-[360px] rounded-xl border-2 border-[#3c2924] bg-[#24191b]/94 p-5 text-[#f6ead4] shadow-[0_8px_0_rgba(16,10,12,0.7)]">
+      <div className="warm-scroll pointer-events-auto max-h-full max-w-[360px] overflow-y-auto rounded-xl border-2 border-[#3c2924] bg-[#24191b]/94 p-4 text-[#f6ead4] shadow-[0_8px_0_rgba(16,10,12,0.7)] sm:p-5">
         <div className="text-[11px] font-semibold tracking-[0.16em] text-[#f2be5c] uppercase">
           कलंकी · बल्खु · टेकु · रत्नपार्क · कोटेश्वर
         </div>
