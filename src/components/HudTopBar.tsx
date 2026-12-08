@@ -71,7 +71,7 @@ export function HudTopBar({
           रू {state.cash.toLocaleString()}
         </span>
         <span
-          className="hidden whitespace-nowrap text-[11px] font-semibold text-[#dfd0ba] md:inline"
+          className="hidden whitespace-nowrap text-[0.7rem] font-semibold text-[#dfd0ba] md:inline"
           aria-label="Career rank"
         >
           {state.career.role === 'driver' ? 'चालक मोड' : stageDef.nepaliTitle}
@@ -79,8 +79,8 @@ export function HudTopBar({
       </div>
 
       {/* Top-centre: Current Kathmandu stop, direction, weather & time phase */}
-      <div className="pointer-events-none flex min-w-0 max-w-[290px] flex-1 flex-col items-center gap-1 rounded-lg border border-[#523b34]/65 bg-[#241819]/84 px-2.5 py-1.5 text-[#f6ead4] sm:min-w-[180px] sm:px-3">
-        <div className="flex w-full items-center justify-between gap-1.5 text-[11px] font-semibold sm:text-xs">
+      <div className="pointer-events-none flex min-w-0 max-w-[20rem] flex-1 flex-col items-center gap-1 rounded-lg border border-[#523b34]/65 bg-[#241819]/84 px-2.5 py-1.5 text-[#f6ead4] sm:min-w-[12rem] sm:px-3">
+        <div className="flex w-full items-center justify-between gap-1.5 text-[0.7rem] font-semibold sm:text-xs">
           <span className="truncate">
             {state.atStop && state.isMidRouteStop
               ? 'बाटोमा रोकियो'
@@ -89,7 +89,7 @@ export function HudTopBar({
           <span className="shrink-0 text-[#f2c46d]">
             → {nextStop.nepaliName}
           </span>
-          <span className="hidden shrink-0 items-center gap-1 text-[10px] text-[#cbb79e] sm:inline-flex">
+          <span className="hidden shrink-0 items-center gap-1 text-[0.65rem] text-[#cbb79e] sm:inline-flex">
             {state.weather === 'rain' ? (
               <CloudRain className="h-3 w-3 text-[#8bc2e8]" />
             ) : state.weather === 'cloudy' ? (

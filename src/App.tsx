@@ -88,6 +88,13 @@ export default function App() {
   const [tracks, setTracks] = useState<CustomTrack[]>([]);
   const [activeTrackIndex, setActiveTrackIndex] = useState(0);
   const [customPlaying, setCustomPlaying] = useState(false);
+  const radioUserPausedRef = useRef(false);
+  const tracksCountRef = useRef(0);
+  const fmActiveRef = useRef(false);
+  const customPlayingRef = useRef(false);
+  tracksCountRef.current = tracks.length;
+  fmActiveRef.current = fmActive;
+  customPlayingRef.current = customPlaying;
   const [hoverCursor, setHoverCursor] = useState(false);
   const [bubble, setBubble] = useState<SpeechBubbleItem | null>(null);
 
@@ -120,6 +127,14 @@ export default function App() {
 
   const ensureAudio = useCallback(() => {
     soundRef.current.unlock(managerRef.current!.state.settings);
+    if (
+      tracksCountRef.current > 0 &&
+      !fmActiveRef.current &&
+      !customPlayingRef.current &&
+      !radioUserPausedRef.current
+    ) {
+      setCustomPlaying(true);
+    }
   }, []);
 
   const maybeLockTouchLandscape = useCallback(() => {
@@ -430,6 +445,31 @@ export default function App() {
     document.body.dataset.stopIndex = String(s.currentStopIndex);
   }, [hudVersion, anyModalOpen, isPortrait]);
 
+  // Load built-in radio playlist from /radio/playlist.json on startup
+  useEffect(() => {
+    let cancelled = false;
+    fetch('/radio/playlist.json')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data: { tracks?: CustomTrack[] } | null) => {
+        if (cancelled || !data || !Array.isArray(data.tracks) || data.tracks.length === 0) {
+          return;
+        }
+        setTracks((prev) => {
+          const existingUrls = new Set(prev.map((t) => t.url));
+          const fresh = data.tracks!.filter(
+            (t) => t && typeof t.url === 'string' && typeof t.name === 'string' && !existingUrls.has(t.url)
+          );
+          return fresh.length > 0 ? [...fresh, ...prev] : prev;
+        });
+      })
+      .catch(() => {
+        // Ignore if playlist manifest is absent
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
   // Custom Audio Track Playback Sync
   useEffect(() => {
     const el = audioElRef.current;
@@ -446,7 +486,8 @@ export default function App() {
       el.pause();
       return;
     }
-    if (el.src !== track.url) {
+    const resolvedUrl = new URL(track.url, window.location.href).href;
+    if (el.src !== resolvedUrl) {
       el.src = track.url;
     }
     void el.play().catch(() => {
@@ -510,6 +551,7 @@ export default function App() {
     ensureAudio();
     setCustomPlaying((prev) => {
       const next = !prev;
+      radioUserPausedRef.current = !next;
       if (next) {
         setFmActive(false);
         soundRef.current.setBuiltInRadioPlaying(false);
@@ -520,6 +562,7 @@ export default function App() {
 
   const handleNextTrack = useCallback(() => {
     if (tracks.length === 0) return;
+    radioUserPausedRef.current = false;
     setActiveTrackIndex((i) => (i + 1) % tracks.length);
     setCustomPlaying(true);
   }, [tracks.length]);
@@ -527,7 +570,7 @@ export default function App() {
   const handleRemoveTrack = useCallback((id: string) => {
     setTracks((prev) => {
       const victim = prev.find((t) => t.id === id);
-      if (victim) URL.revokeObjectURL(victim.url);
+      if (victim && victim.url.startsWith('blob:')) URL.revokeObjectURL(victim.url);
       const filtered = prev.filter((t) => t.id !== id);
       if (filtered.length === 0) {
         setCustomPlaying(false);
@@ -1055,12 +1098,12 @@ export default function App() {
                 left: `${bubble.leftPct}%`,
                 top: `${Math.max(44, bubble.topPct)}%`,
               }}
-              className="absolute max-w-[165px] -translate-x-1/2 -translate-y-full rounded-xl border border-[#4a342d] bg-[#fdf5e6]/95 px-2 py-1 text-[#241618] shadow-[0_4px_12px_rgba(20,12,13,0.35)] sm:max-w-[240px] sm:px-3 sm:py-1.5"
+              className="absolute max-w-[11rem] -translate-x-1/2 -translate-y-full rounded-xl border border-[#4a342d] bg-[#fdf5e6]/95 px-2.5 py-1 text-[#241618] shadow-[0_4px_12px_rgba(20,12,13,0.35)] sm:max-w-[16rem] sm:px-3 sm:py-1.5"
             >
-              <div className="text-[9px] font-bold text-[#8c4836] sm:text-[10px]">
+              <div className="text-[0.65rem] font-bold text-[#8c4836]">
                 {bubble.speaker}
               </div>
-              <div className="text-[10px] leading-tight font-semibold sm:text-xs sm:leading-snug">
+              <div className="text-[0.75rem] leading-snug font-semibold">
                 {bubble.text}
               </div>
             </div>

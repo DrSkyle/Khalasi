@@ -14,7 +14,7 @@ export function EventBanner({ event, onResolve }: EventBannerProps) {
 
   return (
     <div
-      className="pointer-events-auto absolute top-14 left-1/2 z-30 w-[92%] max-w-[440px] -translate-x-1/2 rounded-xl border-2 border-[#d6aa5c] bg-[#241819]/95 p-3 text-[#f7ecd7] shadow-[0_8px_20px_rgba(12,7,8,0.58)] sm:top-16"
+      className="pointer-events-auto absolute top-14 left-1/2 z-30 w-[92%] max-w-[27.5rem] -translate-x-1/2 rounded-xl border-2 border-[#d6aa5c] bg-[#241819]/95 p-3 text-[#f7ecd7] shadow-[0_8px_20px_rgba(12,7,8,0.58)] sm:top-16"
       role="region"
       aria-label="Kathmandu route event"
       data-testid="dynamic-event-banner"
@@ -24,7 +24,7 @@ export function EventBanner({ event, onResolve }: EventBannerProps) {
           <Sparkles className="h-3.5 w-3.5 shrink-0" />
           <span>{event.titleNepali}</span>
         </div>
-        <span className="font-mono-num shrink-0 text-[11px] font-bold text-[#cbb79e]">
+        <span className="font-mono-num shrink-0 text-[0.7rem] font-bold text-[#cbb79e]">
           {Math.ceil(event.timeRemaining)}s
         </span>
       </div>

@@ -7,6 +7,17 @@
     --font-mono: 'JetBrains Mono', ui-monospace, monospace;
   }
 
+  html {
+    /* Dynamic UI scale: compact on phone landscape (12.5px-14px), larger & crisp on laptop/desktop (18px-21px) */
+    font-size: clamp(12.5px, min(1.38vw, 2.45vh), 21px);
+  }
+
+  @media (orientation: portrait) {
+    html {
+      font-size: clamp(14px, 3.6vw, 18px);
+    }
+  }
+
   html,
   body,
   #root {
