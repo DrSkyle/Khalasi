@@ -43,20 +43,43 @@ export function BusAdModal({ onClaim, onClose }: BusAdModalProps) {
   );
 
   useEffect(() => {
-    const customHook = (
-      window as Window & {
-        KHALASI_SHOW_REWARDED_AD?: () => Promise<boolean>;
-      }
-    ).KHALASI_SHOW_REWARDED_AD;
+    const win = window as Window & {
+      KHALASI_SHOW_REWARDED_AD?: () => Promise<boolean>;
+      adBreak?: (config: {
+        type: string;
+        name: string;
+        beforeReward?: (showAdFn: () => void) => void;
+        adViewed?: () => void;
+        adBreakDone?: (info: { breakStatus?: string }) => void;
+      }) => void;
+    };
 
-    if (typeof customHook === 'function') {
+    if (typeof win.KHALASI_SHOW_REWARDED_AD === 'function') {
       let cancelled = false;
-      void customHook().then((ok) => {
+      void win.KHALASI_SHOW_REWARDED_AD().then((ok) => {
         if (!cancelled && ok) setSecondsLeft(0);
       });
       return () => {
         cancelled = true;
       };
+    }
+
+    // Try Google AdSense H5 Games rewarded ad if ready; fallback timer keeps working while pending review
+    if (typeof win.adBreak === 'function') {
+      try {
+        win.adBreak({
+          type: 'reward',
+          name: 'khalasi_bus_sponsor',
+          beforeReward(showAdFn) {
+            showAdFn();
+          },
+          adViewed() {
+            setSecondsLeft(0);
+          },
+        });
+      } catch {
+        // Fallback to simulated sponsor timer
+      }
     }
 
     const timer = window.setInterval(() => {
