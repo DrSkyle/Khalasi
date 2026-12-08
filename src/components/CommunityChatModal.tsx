@@ -23,7 +23,9 @@ export function CommunityChatModal({
 }: CommunityChatModalProps) {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [loading, setLoading] = useState(true);
-  const [name, setName] = useState(defaultName || 'Kathmandu Rider');
+  const [name, setName] = useState(
+    defaultName && defaultName !== 'Kathmandu Rider' ? defaultName : ''
+  );
   const [draft, setDraft] = useState('');
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);

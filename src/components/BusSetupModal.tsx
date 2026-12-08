@@ -18,16 +18,21 @@ export function BusSetupModal({
   onConfirm,
   onClose,
 }: BusSetupModalProps) {
-  const [displayName, setDisplayName] = useState(
-    defaultDisplayName || 'Kathmandu Rider'
-  );
-  const [plateDigits, setPlateDigits] = useState('4821');
-  const [busName, setBusName] = useState('हिमाल यातायात');
+  const initialName =
+    defaultDisplayName && defaultDisplayName !== 'Kathmandu Rider'
+      ? defaultDisplayName
+      : '';
+  const [displayName, setDisplayName] = useState(initialName);
+  const [plateDigits, setPlateDigits] = useState('');
+  const [busName, setBusName] = useState('');
 
   const cleanDigits = plateDigits.replace(/\D/g, '').slice(0, 4);
   const cleanBusName = busName.trim();
-  const cleanDisplayName = displayName.trim() || 'Kathmandu Rider';
-  const isValid = cleanDigits.length === 4 && cleanBusName.length >= 2;
+  const cleanDisplayName = displayName.trim();
+  const isValid =
+    cleanDigits.length === 4 &&
+    cleanBusName.length >= 2 &&
+    cleanDisplayName.length >= 2;
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -116,15 +121,16 @@ export function BusSetupModal({
 
         {/* Conductor / Player Name */}
         <div className="mt-3">
-          <label className="block text-[0.7rem] font-extrabold tracking-wider text-[#cbb79e] uppercase">
-            Your Name (Leaderboard)
+          <label className="block text-[0.7rem] font-extrabold tracking-wider text-[#f4be55] uppercase">
+            Your Name (Required)
           </label>
           <input
             type="text"
             maxLength={20}
+            required
             value={displayName}
             onChange={(e) => setDisplayName(e.target.value)}
-            placeholder="Kathmandu Rider"
+            placeholder="Enter your name"
             aria-label="Your name"
             className="mt-1.5 w-full rounded-lg border border-[#5c4239] bg-[#1a1214] px-3 py-2 text-xs font-bold text-[#fff5e2] placeholder-[#8d7969] focus:border-[#f4be55] focus:outline-none"
           />
@@ -132,7 +138,7 @@ export function BusSetupModal({
 
         {/* Live Plate Preview */}
         <div className="mt-3.5 rounded-lg border border-[#4a3632] bg-[#1a1214] px-3 py-2 text-center text-xs font-bold text-[#f5ca69]">
-          {PLATE_PREFIX} {cleanDigits || '____'} · {cleanBusName || 'Your Bus'}
+          {PLATE_PREFIX} {cleanDigits || '____'} · {cleanBusName || 'Your Bus Name'}
         </div>
 
         <button
@@ -140,7 +146,7 @@ export function BusSetupModal({
           disabled={!isValid}
           className="mt-4 w-full cursor-pointer rounded-lg bg-[#f4be55] px-4 py-2.5 text-xs font-extrabold text-[#231618] hover:bg-[#ffcf6e] disabled:cursor-not-allowed disabled:bg-[#3d2d2a] disabled:text-[#8d7969]"
         >
-          Start Route
+          {isValid ? 'Start Route' : 'Enter your name, 4-digit number & bus name'}
         </button>
       </form>
     </div>
