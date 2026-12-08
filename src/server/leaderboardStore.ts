@@ -36,6 +36,14 @@ export interface LeaderboardStore {
     weekKey: string,
     monthKey: string
   ): Promise<{ duplicate: boolean; record: LeaderboardPlayerRecord | null }>;
+  getSave?(
+    playerId: string
+  ): Promise<{ saveData: Record<string, unknown>; updatedAt: number } | null>;
+  upsertSave?(
+    playerId: string,
+    saveData: Record<string, unknown>,
+    updatedAt: number
+  ): Promise<void>;
 }
 
 export interface DbPlayerRow {
@@ -278,5 +286,43 @@ export class SupabaseLeaderboardStore implements LeaderboardStore {
       duplicate: Boolean(result?.duplicate),
       record: result?.record ? mapDbPlayerRow(result.record) : null,
     };
+  }
+
+  public async getSave(
+    playerId: string
+  ): Promise<{ saveData: Record<string, unknown>; updatedAt: number } | null> {
+    const rows = await this.requestJson<
+      Array<{ player_id: string; save_data: Record<string, unknown>; updated_at: number | string }>
+    >(
+      `/rest/v1/khalasi_player_saves?select=player_id,save_data,updated_at&player_id=eq.${encodeURIComponent(playerId)}&limit=1`,
+      { method: 'GET' }
+    );
+    const row = Array.isArray(rows) ? rows[0] : null;
+    if (!row || !row.save_data || typeof row.save_data !== 'object') return null;
+    return {
+      saveData: row.save_data,
+      updatedAt: Number(row.updated_at) || 0,
+    };
+  }
+
+  public async upsertSave(
+    playerId: string,
+    saveData: Record<string, unknown>,
+    updatedAt: number
+  ): Promise<void> {
+    await this.requestJson<unknown>(
+      '/rest/v1/khalasi_player_saves?on_conflict=player_id',
+      {
+        method: 'POST',
+        headers: {
+          Prefer: 'resolution=merge-duplicates,return=minimal',
+        },
+        body: JSON.stringify({
+          player_id: playerId,
+          save_data: saveData,
+          updated_at: updatedAt,
+        }),
+      }
+    );
   }
 }

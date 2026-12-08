@@ -30,8 +30,15 @@ import { settleCompletedJourney } from './game/systems/economySystem';
 import { submitJourneySettlement } from './game/systems/leaderboardService';
 import {
   clearCareer,
+  extractCareerSave,
+  fetchCloudSave,
+  getActiveSessionFlag,
+  getOrCreateAnonPlayerId,
   loadCareer,
   saveCareer,
+  setActiveSessionFlag,
+  syncSaveToCloud,
+  writeSavedCareer,
   type SavedCareer,
 } from './game/systems/save';
 import {
@@ -119,10 +126,20 @@ export default function App() {
     setHudVersion((v) => v + 1);
   }, []);
 
+  const cloudSyncTimerRef = useRef<number | null>(null);
+
   const persistNow = useCallback(() => {
     const mgr = managerRef.current!;
     saveCareer(mgr.state);
-    setSavedCareer(loadCareer());
+    const snapshot = extractCareerSave(mgr.state);
+    setSavedCareer(snapshot);
+    if (cloudSyncTimerRef.current !== null) {
+      window.clearTimeout(cloudSyncTimerRef.current);
+    }
+    cloudSyncTimerRef.current = window.setTimeout(() => {
+      cloudSyncTimerRef.current = null;
+      void syncSaveToCloud(snapshot);
+    }, 2500);
   }, []);
 
   const ensureAudio = useCallback(() => {
@@ -162,9 +179,13 @@ export default function App() {
     shownSettlementIdRef.current = null;
     const mgr = managerRef.current!;
     mgr.startNew(null, true);
+    setActiveSessionFlag(true);
     ensureAudio();
     maybeLockTouchLandscape();
     saveCareer(mgr.state);
+    const snapshot = extractCareerSave(mgr.state);
+    setSavedCareer(snapshot);
+    void syncSaveToCloud(snapshot);
     closeAllOverlays();
     syncHud();
   }, [closeAllOverlays, ensureAudio, maybeLockTouchLandscape, syncHud]);
@@ -173,6 +194,7 @@ export default function App() {
     const loaded = loadCareer();
     const mgr = managerRef.current!;
     mgr.startNew(loaded, true);
+    setActiveSessionFlag(true);
     ensureAudio();
     maybeLockTouchLandscape();
     closeAllOverlays();
@@ -188,6 +210,60 @@ export default function App() {
       setSettlementSyncStatus(res.online && res.ok ? 'synced' : 'offline');
     });
   }, []);
+
+  // Strong anonymous session restore & periodic/lifecycle cloud auto-save
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('autostart') === '1') return;
+
+    const mgr = managerRef.current!;
+    const localSave = loadCareer();
+    const wasPlaying = getActiveSessionFlag();
+
+    if (localSave && wasPlaying && mgr.state.phase === 'TITLE') {
+      mgr.startNew(localSave, true);
+      syncHud();
+    }
+
+    const anonId = getOrCreateAnonPlayerId();
+    let cancelled = false;
+    void fetchCloudSave(anonId).then((cloudSave) => {
+      if (cancelled || !cloudSave) return;
+      const currentLocal = loadCareer();
+      if (!currentLocal || cloudSave.savedAt > currentLocal.savedAt) {
+        writeSavedCareer(cloudSave);
+        setSavedCareer(cloudSave);
+        if (wasPlaying && mgr.state.phase === 'TITLE') {
+          mgr.startNew(cloudSave, true);
+          syncHud();
+        }
+      }
+    });
+
+    const flushSave = (keepalive = false) => {
+      if (mgr.state.phase !== 'PLAYING') return;
+      saveCareer(mgr.state);
+      const snapshot = extractCareerSave(mgr.state);
+      setSavedCareer(snapshot);
+      void syncSaveToCloud(snapshot, keepalive);
+    };
+
+    const intervalId = window.setInterval(() => flushSave(false), 15_000);
+    const onVisibilityChange = () => {
+      if (document.visibilityState === 'hidden') flushSave(true);
+    };
+    const onPageHide = () => flushSave(true);
+
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    window.addEventListener('pagehide', onPageHide);
+
+    return () => {
+      cancelled = true;
+      window.clearInterval(intervalId);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+      window.removeEventListener('pagehide', onPageHide);
+    };
+  }, [syncHud]);
 
   // Deterministic ?autostart=1&scene=... verification harness
   useEffect(() => {
@@ -1399,6 +1475,7 @@ export default function App() {
           onResetCareer={handleStartNew}
           onBackToTitle={() => {
             persistNow();
+            setActiveSessionFlag(false);
             setTitleSettingsOpen(false);
             manager.setPaused(false);
             state.phase = 'TITLE';

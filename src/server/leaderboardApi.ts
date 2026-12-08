@@ -18,7 +18,7 @@ import {
 
 const RATE_WINDOW_MS = 60_000;
 const RATE_MAX_WRITES = 45;
-const MAX_JSON_BYTES = 16_384;
+const MAX_JSON_BYTES = 65_536;
 
 export interface ApiHandlerContext {
   store: LeaderboardStore | null;
@@ -263,6 +263,58 @@ export async function handleLeaderboardApiRequest(
       });
     } catch {
       return jsonResponse({ ok: false, reason: 'Unable to record journey settlement.' }, 500);
+    }
+  }
+
+  if (pathname === '/api/save' && method === 'GET') {
+    const pid = sanitizePlayerId(url.searchParams.get('playerId'));
+    if (!pid) {
+      return jsonResponse({ ok: false, reason: 'Invalid player ID.' }, 400);
+    }
+    if (!ctx.store.getSave) {
+      return jsonResponse({ ok: true, found: false, saveData: null });
+    }
+    try {
+      const saved = await ctx.store.getSave(pid);
+      if (!saved) {
+        return jsonResponse({ ok: true, found: false, saveData: null });
+      }
+      return jsonResponse({
+        ok: true,
+        found: true,
+        saveData: saved.saveData,
+        updatedAt: saved.updatedAt,
+      });
+    } catch {
+      return jsonResponse({ ok: false, reason: 'Unable to load cloud save.' }, 500);
+    }
+  }
+
+  if (pathname === '/api/save' && method === 'POST') {
+    if (!checkRateLimit(request, hitsMap)) {
+      return jsonResponse(
+        { ok: false, reason: 'Too many save requests. Please wait a moment.' },
+        429
+      );
+    }
+    const parsed = await readJsonBody(request);
+    if (!parsed.ok) {
+      return jsonResponse({ ok: false, reason: parsed.reason }, parsed.status);
+    }
+    const pid = sanitizePlayerId(parsed.data.playerId);
+    const saveData = parsed.data.saveData;
+    if (!pid || !saveData || typeof saveData !== 'object' || Array.isArray(saveData)) {
+      return jsonResponse({ ok: false, reason: 'Invalid save payload.' }, 400);
+    }
+    if (!ctx.store.upsertSave) {
+      return jsonResponse({ ok: true, saved: false });
+    }
+    try {
+      const updatedAt = Date.now();
+      await ctx.store.upsertSave(pid, saveData as Record<string, unknown>, updatedAt);
+      return jsonResponse({ ok: true, saved: true, updatedAt });
+    } catch {
+      return jsonResponse({ ok: false, reason: 'Unable to persist cloud save.' }, 500);
     }
   }
 

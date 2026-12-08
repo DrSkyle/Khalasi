@@ -25,6 +25,9 @@ import {
 
 const SAVE_KEY_V4 = 'microbus_khalasi_career_v4';
 const SAVE_KEY_V3 = 'microbus_khalasi_career_v3';
+const ANON_PLAYER_ID_KEY = 'khalasi_anon_player_id';
+const ANON_COOKIE_NAME = 'khalasi_pid';
+const ACTIVE_SESSION_KEY = 'khalasi_active_session';
 
 export interface SavedCareer {
   version: 3 | 4;
@@ -63,10 +66,65 @@ export interface SavedCareer {
   eventsResolved?: number;
 }
 
+function readCookie(name: string): string | null {
+  if (typeof document === 'undefined') return null;
+  const prefix = `${name}=`;
+  for (const part of document.cookie.split(';')) {
+    const trimmed = part.trim();
+    if (trimmed.startsWith(prefix)) {
+      const val = decodeURIComponent(trimmed.slice(prefix.length)).trim();
+      if (/^[a-zA-Z0-9_-]{8,48}$/.test(val)) return val;
+    }
+  }
+  return null;
+}
+
+function writeCookie(name: string, value: string): void {
+  if (typeof document === 'undefined') return;
+  const secure =
+    typeof window !== 'undefined' && window.location.protocol === 'https:'
+      ? '; Secure'
+      : '';
+  document.cookie = `${name}=${encodeURIComponent(value)}; Max-Age=31536000; Path=/; SameSite=Lax${secure}`;
+}
+
+export function getOrCreateAnonPlayerId(): string {
+  let existing: string | null = null;
+  try {
+    if (typeof window !== 'undefined' && window.localStorage) {
+      const ls = window.localStorage.getItem(ANON_PLAYER_ID_KEY)?.trim() ?? '';
+      if (/^[a-zA-Z0-9_-]{8,48}$/.test(ls)) existing = ls;
+    }
+  } catch {
+    // ignore storage errors
+  }
+
+  if (!existing) {
+    existing = readCookie(ANON_COOKIE_NAME);
+  }
+
+  if (!existing) {
+    const uuid =
+      typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+        ? crypto.randomUUID().replace(/-/g, '').slice(0, 20)
+        : `${Math.random().toString(36).slice(2, 10)}${Date.now().toString(36)}`;
+    existing = `plr_${uuid}`;
+  }
+
+  try {
+    if (typeof window !== 'undefined' && window.localStorage) {
+      window.localStorage.setItem(ANON_PLAYER_ID_KEY, existing);
+    }
+  } catch {
+    // ignore
+  }
+  writeCookie(ANON_COOKIE_NAME, existing);
+  return existing;
+}
+
 export function createDefaultProfile(): PlayerProfile {
-  const rand = Math.random().toString(36).slice(2, 10);
   return {
-    playerId: `plr_${rand}${Date.now().toString(36).slice(-4)}`,
+    playerId: getOrCreateAnonPlayerId(),
     displayName: 'Kathmandu Rider',
     busName: 'बा २ ख ४८२१ · हिमाल यातायात',
     avatarColor: '#c45b3b',
@@ -276,5 +334,84 @@ export function clearCareer(storage?: Pick<Storage, 'removeItem'>): void {
     store?.removeItem(SAVE_KEY_V3);
   } catch {
     // ignore
+  }
+}
+
+export function writeSavedCareer(
+  saved: SavedCareer,
+  storage?: Pick<Storage, 'setItem'>
+): boolean {
+  try {
+    const store =
+      storage ??
+      (typeof window !== 'undefined' ? window.localStorage : undefined);
+    if (!store) return false;
+    const payload = JSON.stringify(saved);
+    store.setItem(SAVE_KEY_V4, payload);
+    store.setItem(SAVE_KEY_V3, payload);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export function getActiveSessionFlag(): boolean {
+  try {
+    if (typeof window !== 'undefined' && window.localStorage) {
+      return window.localStorage.getItem(ACTIVE_SESSION_KEY) === '1';
+    }
+  } catch {
+    // ignore
+  }
+  return false;
+}
+
+export function setActiveSessionFlag(active: boolean): void {
+  try {
+    if (typeof window !== 'undefined' && window.localStorage) {
+      window.localStorage.setItem(ACTIVE_SESSION_KEY, active ? '1' : '0');
+    }
+  } catch {
+    // ignore
+  }
+}
+
+export async function syncSaveToCloud(
+  saved: SavedCareer,
+  keepalive = false
+): Promise<boolean> {
+  if (typeof fetch !== 'function') return false;
+  const playerId = saved.profile?.playerId || getOrCreateAnonPlayerId();
+  try {
+    const res = await fetch('/api/save', {
+      method: 'POST',
+      keepalive,
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ playerId, saveData: saved }),
+    });
+    return res.ok;
+  } catch {
+    return false;
+  }
+}
+
+export async function fetchCloudSave(
+  playerId: string
+): Promise<SavedCareer | null> {
+  if (typeof fetch !== 'function' || !playerId) return null;
+  try {
+    const res = await fetch(
+      `/api/save?playerId=${encodeURIComponent(playerId)}`
+    );
+    if (!res.ok) return null;
+    const data = (await res.json()) as {
+      ok?: boolean;
+      found?: boolean;
+      saveData?: unknown;
+    };
+    if (!data?.ok || !data.found || !data.saveData) return null;
+    return migrateSavedCareer(data.saveData);
+  } catch {
+    return null;
   }
 }
