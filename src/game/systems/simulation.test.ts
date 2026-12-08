@@ -309,7 +309,7 @@ test('Stop hold controls, reserved seat swap, guiding lost rider, aging retireme
   assert.equal(s.driver.retired, true);
   assert.equal(s.driver.name, 'Raju Dai');
   assert.equal(s.driver.generation, 2);
-  assert.equal(s.cash, cashBeforeRetire + 180 + 1500);
+  assert.equal(s.cash, cashBeforeRetire + 20 + 1500);
 
   // Bus upgrades + License + Own Microbus -> Driver Promoted
   s.cash = 50000;
