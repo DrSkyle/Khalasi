@@ -95,13 +95,8 @@ export default function App() {
   const [tracks, setTracks] = useState<CustomTrack[]>([]);
   const [activeTrackIndex, setActiveTrackIndex] = useState(0);
   const [customPlaying, setCustomPlaying] = useState(false);
-  const radioUserPausedRef = useRef(false);
-  const tracksCountRef = useRef(0);
-  const fmActiveRef = useRef(false);
-  const customPlayingRef = useRef(false);
-  tracksCountRef.current = tracks.length;
-  fmActiveRef.current = fmActive;
-  customPlayingRef.current = customPlaying;
+  const [radioPromptOpen, setRadioPromptOpen] = useState(false);
+  const radioPromptShownRef = useRef(false);
   const [hoverCursor, setHoverCursor] = useState(false);
   const [bubble, setBubble] = useState<SpeechBubbleItem | null>(null);
 
@@ -144,14 +139,6 @@ export default function App() {
 
   const ensureAudio = useCallback(() => {
     soundRef.current.unlock(managerRef.current!.state.settings);
-    if (
-      tracksCountRef.current > 0 &&
-      !fmActiveRef.current &&
-      !customPlayingRef.current &&
-      !radioUserPausedRef.current
-    ) {
-      setCustomPlaying(true);
-    }
   }, []);
 
   const maybeLockTouchLandscape = useCallback(() => {
@@ -546,6 +533,25 @@ export default function App() {
     };
   }, []);
 
+  // Gently offer to turn on the bus radio a few seconds into gameplay instead of startling the player
+  const currentPhase = managerRef.current?.state.phase;
+  useEffect(() => {
+    if (
+      currentPhase !== 'PLAYING' ||
+      tracks.length === 0 ||
+      customPlaying ||
+      fmActive ||
+      radioPromptShownRef.current
+    ) {
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      radioPromptShownRef.current = true;
+      setRadioPromptOpen(true);
+    }, 6000);
+    return () => window.clearTimeout(timer);
+  }, [currentPhase, tracks.length, customPlaying, fmActive]);
+
   // Custom Audio Track Playback Sync
   useEffect(() => {
     const el = audioElRef.current;
@@ -627,7 +633,6 @@ export default function App() {
     ensureAudio();
     setCustomPlaying((prev) => {
       const next = !prev;
-      radioUserPausedRef.current = !next;
       if (next) {
         setFmActive(false);
         soundRef.current.setBuiltInRadioPlaying(false);
@@ -638,7 +643,6 @@ export default function App() {
 
   const handleNextTrack = useCallback(() => {
     if (tracks.length === 0) return;
-    radioUserPausedRef.current = false;
     setActiveTrackIndex((i) => (i + 1) % tracks.length);
     setCustomPlaying(true);
   }, [tracks.length]);
@@ -1333,6 +1337,62 @@ export default function App() {
             onClose={() => setRadioOpen(false)}
           />
         )}
+
+        {/* Gentle delayed radio prompt so music doesn't startle players */}
+        {state.phase === 'PLAYING' &&
+          !state.paused &&
+          !anyModalOpen &&
+          !radioOpen &&
+          radioPromptOpen && (
+            <div
+              role="dialog"
+              aria-label="Bus radio prompt"
+              className="pointer-events-auto absolute top-14 right-3 z-30 w-[18.5rem] rounded-xl border-2 border-[#5c4239] bg-[#24191b]/96 p-3.5 text-[#f5e7cf] shadow-[0_10px_24px_rgba(0,0,0,0.65)] sm:right-4"
+            >
+              <div className="flex items-start justify-between gap-2">
+                <div className="text-xs font-extrabold text-[#f5ca69]">
+                  🎶 Microbus Stereo
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setRadioPromptOpen(false)}
+                  aria-label="Dismiss radio prompt"
+                  className="cursor-pointer text-xs text-[#cbb79e] hover:text-white"
+                >
+                  ✕
+                </button>
+              </div>
+              <p className="mt-1.5 text-xs leading-snug text-[#dfd0ba]">
+                The bus has {tracks.length} Nepali classics ready to play in the
+                background — or you can add your own songs.
+              </p>
+              <div className="mt-3 flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    ensureAudio();
+                    setFmActive(false);
+                    soundRef.current.setBuiltInRadioPlaying(false);
+                    setCustomPlaying(true);
+                    setRadioPromptOpen(false);
+                  }}
+                  className="flex-1 cursor-pointer rounded-lg bg-[#f4be55] px-3 py-1.5 text-xs font-extrabold text-[#231618] hover:bg-[#ffcf6e]"
+                >
+                  Play Songs
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setRadioPromptOpen(false);
+                    setRadioOpen(true);
+                  }}
+                  className="cursor-pointer rounded-lg border border-[#6e5248] bg-[#362628] px-3 py-1.5 text-xs font-bold text-[#f3e3ca] hover:bg-[#473335]"
+                >
+                  Add Yours
+                </button>
+              </div>
+            </div>
+          )}
       </div>
 
       {/* Tactile Nepali Cash-Pouch */}
