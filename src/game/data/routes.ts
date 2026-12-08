@@ -113,8 +113,8 @@ export const DRIVER_CAREER_COSTS = {
 // Spaced generously across the cabin windows so every illustrated character reads with studio clarity.
 export const FULL_BUS_SLOTS: BusSlot[] = [
   // Back window row (10 seats)
-  { id: 's_buda_1', zone: 'buda', label: 'Buda', x: 126, y: 326, row: 'back' },
-  { id: 's_buda_2', zone: 'buda', label: 'Buda', x: 180, y: 326, row: 'back' },
+  { id: 's_buda_1', zone: 'buda', label: 'Briddha', x: 126, y: 326, row: 'back' },
+  { id: 's_buda_2', zone: 'buda', label: 'Briddha', x: 180, y: 326, row: 'back' },
   { id: 's_mahila_1', zone: 'mahila', label: 'Mahila', x: 234, y: 326, row: 'back' },
   { id: 's_mahila_2', zone: 'mahila', label: 'Mahila', x: 288, y: 326, row: 'back' },
   { id: 's_apanga_1', zone: 'apanga', label: 'Apanga', x: 342, y: 326, row: 'back' },
@@ -126,7 +126,7 @@ export const FULL_BUS_SLOTS: BusSlot[] = [
 
   // Foreground aisle seats (seats 11..14 active at start, 15..18 unlock with bus/capacity upgrades)
   { id: 's_mahila_3', zone: 'mahila', label: 'Mahila', x: 154, y: 368, row: 'front' },
-  { id: 's_buda_3', zone: 'buda', label: 'Buda', x: 220, y: 368, row: 'front' },
+  { id: 's_buda_3', zone: 'buda', label: 'Briddha', x: 220, y: 368, row: 'front' },
   { id: 's_gen_6', zone: 'general', label: 'Seat', x: 286, y: 368, row: 'front' },
   { id: 's_gen_7', zone: 'general', label: 'Seat', x: 352, y: 368, row: 'front' },
   { id: 's_gen_8', zone: 'general', label: 'Seat', x: 418, y: 368, row: 'front' },
