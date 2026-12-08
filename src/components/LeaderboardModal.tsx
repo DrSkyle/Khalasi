@@ -1,7 +1,6 @@
 import {
   Cloud,
   CloudOff,
-  RefreshCw,
   Search,
   Trophy,
   UserCheck,
@@ -88,21 +87,30 @@ export function LeaderboardModal({
   const [savingProfile, setSavingProfile] = useState(false);
   const [profileNotice, setProfileNotice] = useState<string | null>(null);
 
-  const loadBoard = useCallback(async () => {
-    setLoading(true);
-    const res = await fetchLeaderboard(category, state, searchQuery);
-    setData(res);
-    setLoading(false);
-  }, [category, searchQuery, state]);
+  const loadBoard = useCallback(
+    async (silent = false) => {
+      if (!silent) setLoading(true);
+      const res = await fetchLeaderboard(category, state, searchQuery);
+      setData(res);
+      if (!silent) setLoading(false);
+    },
+    [category, searchQuery, state]
+  );
 
-  // Auto-sync current player's profile & bus number when opening the leaderboard
+  // Auto-sync & auto-refresh leaderboard on open and every 5 seconds
   useEffect(() => {
     let cancelled = false;
     void syncPlayerProfile(state).then(() => {
-      if (!cancelled) void loadBoard();
+      if (!cancelled) void loadBoard(false);
     });
+    const timer = window.setInterval(() => {
+      void syncPlayerProfile(state).then(() => {
+        if (!cancelled) void loadBoard(true);
+      });
+    }, 5000);
     return () => {
       cancelled = true;
+      window.clearInterval(timer);
     };
   }, [loadBoard, state]);
 
@@ -269,14 +277,6 @@ export function LeaderboardModal({
                 className="w-full rounded-md border border-[#b5946e] bg-[#fdf5e6] py-1.5 pr-3 pl-8 text-xs font-medium text-[#241618]"
               />
             </div>
-            <button
-              type="button"
-              onClick={() => void loadBoard()}
-              className="flex cursor-pointer items-center gap-1 rounded-md border border-[#8c705c] bg-[#efe1ca] px-3 py-1.5 text-xs font-bold text-[#3b2824] hover:bg-[#e5d2b5]"
-            >
-              <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
-              <span>Refresh</span>
-            </button>
           </div>
 
           {data?.error && (
