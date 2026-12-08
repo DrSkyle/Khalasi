@@ -248,6 +248,37 @@ export function LeaderboardModal({
             </div>
           </div>
 
+          {/* Weekly Prize Pool + Community Pool Banner */}
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#d6aa5c] bg-[#2a1d1e] px-3.5 py-2.5 text-[#f6ead4]">
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center gap-1.5 text-xs font-extrabold text-[#f5ca69]">
+                <Trophy className="h-3.5 w-3.5 shrink-0" />
+                <span>Weekly #1 Prize: Rs. 100 + Community Pool</span>
+              </div>
+              <p className="mt-0.5 text-[0.7rem] leading-snug text-[#dfd0ba]">
+                Top Weekly Rs. earner wins Rs. 100 (eSewa / Top-up) + 50% of{' '}
+                <a
+                  href="https://www.app.reffero.com/skyyy"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="font-bold text-[#f5ca69] underline hover:text-[#ffe08a]"
+                >
+                  Chiya with Dev
+                </a>{' '}
+                tips. Claim in{' '}
+                <a
+                  href="https://discord.gg/MkKkPFPuf"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="font-bold text-[#9aa5ff] underline hover:text-white"
+                >
+                  Discord
+                </a>{' '}
+                with your bus plate every Sunday!
+              </p>
+            </div>
+          </div>
+
           {/* 7 Ranking Category Tabs */}
           <div className="flex flex-wrap gap-1.5">
             {CATEGORIES.map((cat) => (
