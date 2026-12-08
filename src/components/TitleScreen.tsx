@@ -123,7 +123,7 @@ export function TitleScreen({
             <span>Community Chat</span>
           </button>
           <a
-            href="https://discord.gg/MkKkPFPuf"
+            href="https://discord.gg/CwxjycqEXP"
             target="_blank"
             rel="noopener noreferrer"
             className="flex cursor-pointer items-center justify-center gap-1.5 rounded-md border border-[#5865F2]/60 bg-[#272b45] px-2.5 py-1.5 text-[0.7rem] font-bold text-[#e6e9ff] hover:border-[#7289da] hover:bg-[#32385a]"

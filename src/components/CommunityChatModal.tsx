@@ -2,7 +2,7 @@ import { ExternalLink, MessageSquare, Send, X } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { getOrCreateAnonPlayerId } from '../game/systems/save';
 
-export const DISCORD_INVITE_URL = 'https://discord.gg/MkKkPFPuf';
+export const DISCORD_INVITE_URL = 'https://discord.gg/CwxjycqEXP';
 
 interface ChatMessage {
   id: number;

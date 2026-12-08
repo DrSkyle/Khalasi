@@ -235,7 +235,7 @@ export function LeaderboardModal({
                 </a>{' '}
                 tips. Claim in{' '}
                 <a
-                  href="https://discord.gg/MkKkPFPuf"
+                  href="https://discord.gg/CwxjycqEXP"
                   target="_blank"
                   rel="noopener noreferrer"
                   className="font-bold text-[#9aa5ff] underline hover:text-white"
