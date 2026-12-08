@@ -24,6 +24,8 @@ export interface ProfileUpsertInput {
   reputation: number;
   weekKey: string;
   monthKey: string;
+  lifetimeEarned?: number;
+  passengersServed?: number;
 }
 
 export interface LeaderboardStore {
@@ -263,6 +265,10 @@ export class SupabaseLeaderboardStore implements LeaderboardStore {
           p_last_updated_at: now,
           p_week_key: input.weekKey,
           p_month_key: input.monthKey,
+          p_lifetime_earned:
+            typeof input.lifetimeEarned === 'number' ? input.lifetimeEarned : null,
+          p_passengers_served:
+            typeof input.passengersServed === 'number' ? input.passengersServed : null,
         }),
       }
     );

@@ -211,6 +211,14 @@ export async function handleLeaderboardApiRequest(
       typeof body.reputation === 'number' && Number.isFinite(body.reputation)
         ? Math.max(0, Math.min(100, Math.round(body.reputation)))
         : 68;
+    const lifetimeEarned =
+      typeof body.lifetimeEarned === 'number' && Number.isFinite(body.lifetimeEarned)
+        ? Math.max(0, Math.min(10_000_000, Math.round(body.lifetimeEarned)))
+        : undefined;
+    const passengersServed =
+      typeof body.passengersServed === 'number' && Number.isFinite(body.passengersServed)
+        ? Math.max(0, Math.min(100_000, Math.round(body.passengersServed)))
+        : undefined;
 
     try {
       const updated = await ctx.store.upsertProfile({
@@ -223,6 +231,8 @@ export async function handleLeaderboardApiRequest(
         reputation,
         weekKey: getIsoWeekKey(),
         monthKey: getMonthKey(),
+        lifetimeEarned,
+        passengersServed,
       });
       return jsonResponse({ ok: true, record: updated });
     } catch {

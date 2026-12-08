@@ -89,6 +89,11 @@ export async function syncPlayerProfile(
         avatarColor: state.profile.avatarColor,
         careerStage: state.career.stage,
         reputation: state.career.reputation,
+        lifetimeEarned: Math.max(0, Math.round(state.lifetimeEarned)),
+        passengersServed: Math.max(
+          state.career.successfulJourneys,
+          state.completedJourneys
+        ),
       }),
     });
     if (!res.ok) return { online: false };
