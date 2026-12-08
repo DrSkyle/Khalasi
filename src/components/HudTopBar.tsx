@@ -4,6 +4,7 @@ import {
   Cloud,
   CloudRain,
   Megaphone,
+  MessageSquare,
   Pause,
   Radio,
   Sun,
@@ -20,6 +21,7 @@ interface HudTopBarProps {
   adCooldownSec: number;
   onToggleRadio: () => void;
   onOpenAd: () => void;
+  onOpenChat: () => void;
   onOpenCareer: () => void;
   onOpenLeaderboard: () => void;
   onOpenObjectives: () => void;
@@ -44,6 +46,7 @@ export function HudTopBar({
   adCooldownSec,
   onToggleRadio,
   onOpenAd,
+  onOpenChat,
   onOpenCareer,
   onOpenLeaderboard,
   onOpenObjectives,
@@ -135,6 +138,16 @@ export function HudTopBar({
           <span className="hidden sm:inline">
             {adCooldownSec > 0 ? `${adCooldownSec}s` : '+रू60'}
           </span>
+        </button>
+
+        <button
+          type="button"
+          onClick={onOpenChat}
+          aria-label="Open community chat"
+          title="Community Chat & Discord"
+          className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-[#5c4239] bg-[#241819]/90 text-[#f5e7cf] hover:border-[#f4be55] hover:text-[#f5ca69] sm:h-9 sm:w-9"
+        >
+          <MessageSquare className="h-4 w-4" />
         </button>
 
         <button

@@ -318,5 +318,56 @@ export async function handleLeaderboardApiRequest(
     }
   }
 
+  if (pathname === '/api/chat' && method === 'GET') {
+    if (!ctx.store.listChatMessages) {
+      return jsonResponse({ ok: true, messages: [] });
+    }
+    try {
+      const messages = await ctx.store.listChatMessages(50);
+      return jsonResponse({ ok: true, messages });
+    } catch {
+      return jsonResponse({ ok: false, reason: 'Unable to load community chat.' }, 500);
+    }
+  }
+
+  if (pathname === '/api/chat' && method === 'POST') {
+    if (!checkRateLimit(request, hitsMap)) {
+      return jsonResponse(
+        { ok: false, reason: 'Slow down a bit! Please wait a moment.' },
+        429
+      );
+    }
+    const parsed = await readJsonBody(request);
+    if (!parsed.ok) {
+      return jsonResponse({ ok: false, reason: parsed.reason }, parsed.status);
+    }
+    const pid = sanitizePlayerId(parsed.data.playerId) || 'anon';
+    const displayName = sanitizeDisplayName(parsed.data.displayName) || 'Kathmandu Rider';
+    const rawMsg = typeof parsed.data.message === 'string' ? parsed.data.message : '';
+    const cleanMsg = rawMsg
+      .replace(/<[^>]*>/g, '')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .slice(0, 240);
+
+    if (cleanMsg.length < 1) {
+      return jsonResponse({ ok: false, reason: 'Message cannot be empty.' }, 400);
+    }
+    if (!ctx.store.postChatMessage) {
+      return jsonResponse({ ok: false, reason: 'Community chat unavailable.' }, 503);
+    }
+    try {
+      const created = await ctx.store.postChatMessage(
+        pid,
+        displayName,
+        cleanMsg,
+        Date.now()
+      );
+      return jsonResponse({ ok: true, message: created });
+    } catch {
+      return jsonResponse({ ok: false, reason: 'Unable to post message.' }, 500);
+    }
+  }
+
   return jsonResponse({ error: 'API route not found.' }, 404);
 }

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { BusAdModal } from './components/BusAdModal';
+import { CommunityChatModal } from './components/CommunityChatModal';
 import {
   CareerGarageModal,
   type CareerGarageTab,
@@ -99,6 +100,7 @@ export default function App() {
   const [radioPromptOpen, setRadioPromptOpen] = useState(false);
   const radioPromptShownRef = useRef(false);
   const [adOpen, setAdOpen] = useState(false);
+  const [chatOpen, setChatOpen] = useState(false);
   const [adCooldownSec, setAdCooldownSec] = useState(0);
   const [hoverCursor, setHoverCursor] = useState(false);
   const [bubble, setBubble] = useState<SpeechBubbleItem | null>(null);
@@ -111,6 +113,7 @@ export default function App() {
     objectivesOpen ||
     titleSettingsOpen ||
     adOpen ||
+    chatOpen ||
     activeSettlement !== null;
 
   useEffect(() => {
@@ -1252,6 +1255,7 @@ export default function App() {
             onOpenLeaderboard={() => setLeaderboardOpen(true)}
             onOpenObjectives={() => setObjectivesOpen(true)}
             onOpenSettings={() => setTitleSettingsOpen(true)}
+            onOpenChat={() => setChatOpen(true)}
           />
         )}
 
@@ -1265,6 +1269,10 @@ export default function App() {
             onOpenAd={() => {
               setRadioOpen(false);
               setAdOpen(true);
+            }}
+            onOpenChat={() => {
+              setRadioOpen(false);
+              setChatOpen(true);
             }}
             onOpenCareer={() => {
               setRadioOpen(false);
@@ -1558,6 +1566,14 @@ export default function App() {
             state.phase = 'TITLE';
             syncHud();
           }}
+        />
+      )}
+
+      {/* Community Chat & Feedback Modal */}
+      {chatOpen && (
+        <CommunityChatModal
+          defaultName={state.profile.displayName}
+          onClose={() => setChatOpen(false)}
         />
       )}
 

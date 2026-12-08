@@ -1,4 +1,4 @@
-import { Award, Cat, ClipboardList, Settings, Trophy } from 'lucide-react';
+import { Award, Cat, ClipboardList, MessageSquare, Settings, Trophy } from 'lucide-react';
 import { NEPALI_MONTHS } from '../game/data/routes';
 import { getCareerStageDef } from '../game/systems/careerSystem';
 import type { SavedCareer } from '../game/systems/save';
@@ -11,6 +11,7 @@ interface TitleScreenProps {
   onOpenLeaderboard: () => void;
   onOpenObjectives: () => void;
   onOpenSettings: () => void;
+  onOpenChat: () => void;
 }
 
 export function TitleScreen({
@@ -21,6 +22,7 @@ export function TitleScreen({
   onOpenLeaderboard,
   onOpenObjectives,
   onOpenSettings,
+  onOpenChat,
 }: TitleScreenProps) {
   const monthLabel = saved
     ? NEPALI_MONTHS[(saved.month - 1) % NEPALI_MONTHS.length]
@@ -112,6 +114,22 @@ export function TitleScreen({
             <Settings className="h-3.5 w-3.5 text-[#f4be55]" />
             <span>Settings</span>
           </button>
+          <button
+            type="button"
+            onClick={onOpenChat}
+            className="flex cursor-pointer items-center justify-center gap-1.5 rounded-md border border-[#5c4239] bg-[#2a1d1f] px-2.5 py-1.5 text-[0.7rem] font-bold text-[#f5e7cf] hover:border-[#f4be55] hover:bg-[#362527]"
+          >
+            <MessageSquare className="h-3.5 w-3.5 text-[#f4be55]" />
+            <span>Community Chat</span>
+          </button>
+          <a
+            href="https://discord.gg/MkKkPFPuf"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="flex cursor-pointer items-center justify-center gap-1.5 rounded-md border border-[#5865F2]/60 bg-[#272b45] px-2.5 py-1.5 text-[0.7rem] font-bold text-[#e6e9ff] hover:border-[#7289da] hover:bg-[#32385a]"
+          >
+            <span>Discord</span>
+          </a>
           <a
             href="https://www.app.reffero.com/skyyy"
             target="_blank"

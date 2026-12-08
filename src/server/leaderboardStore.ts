@@ -44,6 +44,29 @@ export interface LeaderboardStore {
     saveData: Record<string, unknown>,
     updatedAt: number
   ): Promise<void>;
+  listChatMessages?(
+    limit?: number
+  ): Promise<
+    Array<{
+      id: number;
+      playerId: string;
+      displayName: string;
+      message: string;
+      createdAt: number;
+    }>
+  >;
+  postChatMessage?(
+    playerId: string,
+    displayName: string,
+    message: string,
+    createdAt: number
+  ): Promise<{
+    id: number;
+    playerId: string;
+    displayName: string;
+    message: string;
+    createdAt: number;
+  }>;
 }
 
 export interface DbPlayerRow {
@@ -324,5 +347,81 @@ export class SupabaseLeaderboardStore implements LeaderboardStore {
         }),
       }
     );
+  }
+
+  public async listChatMessages(limit = 50): Promise<
+    Array<{
+      id: number;
+      playerId: string;
+      displayName: string;
+      message: string;
+      createdAt: number;
+    }>
+  > {
+    const safeLimit = Math.max(1, Math.min(100, limit));
+    const rows = await this.requestJson<
+      Array<{
+        id: number | string;
+        player_id: string;
+        display_name: string;
+        message: string;
+        created_at: number | string;
+      }>
+    >(
+      `/rest/v1/khalasi_community_messages?select=id,player_id,display_name,message,created_at&order=created_at.desc&limit=${safeLimit}`,
+      { method: 'GET' }
+    );
+    if (!Array.isArray(rows)) return [];
+    return rows
+      .map((r) => ({
+        id: Number(r.id),
+        playerId: r.player_id,
+        displayName: r.display_name,
+        message: r.message,
+        createdAt: Number(r.created_at),
+      }))
+      .reverse();
+  }
+
+  public async postChatMessage(
+    playerId: string,
+    displayName: string,
+    message: string,
+    createdAt: number
+  ): Promise<{
+    id: number;
+    playerId: string;
+    displayName: string;
+    message: string;
+    createdAt: number;
+  }> {
+    const rows = await this.requestJson<
+      Array<{
+        id: number | string;
+        player_id: string;
+        display_name: string;
+        message: string;
+        created_at: number | string;
+      }>
+    >('/rest/v1/khalasi_community_messages', {
+      method: 'POST',
+      headers: {
+        Prefer: 'return=representation',
+      },
+      body: JSON.stringify({
+        player_id: playerId,
+        display_name: displayName,
+        message,
+        created_at: createdAt,
+      }),
+    });
+    const r = Array.isArray(rows) ? rows[0] : null;
+    return {
+      id: r ? Number(r.id) : Date.now(),
+      playerId,
+      displayName,
+      message,
+      createdAt,
+    };
   }
 }
