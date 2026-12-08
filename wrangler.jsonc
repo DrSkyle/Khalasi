@@ -11,5 +11,11 @@
   },
   "observability": {
     "enabled": true
-  }
+  },
+  "routes": [
+    {
+      "pattern": "khalasi.devilabs.dev",
+      "custom_domain": true
+    }
+  ]
 }
