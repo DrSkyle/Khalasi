@@ -3,15 +3,18 @@ import {
   ClipboardList,
   Cloud,
   CloudRain,
+  Flame,
   Megaphone,
   MessageSquare,
   Pause,
   Radio,
   Sun,
   Trophy,
+  Volume2,
 } from 'lucide-react';
 import { KATHMANDU_STOPS } from '../game/data/routes';
 import { getCareerStageDef } from '../game/systems/careerSystem';
+import { getComboMultiplier } from '../game/systems/simulation';
 import type { GameState, TimeOfDay } from '../game/types';
 
 interface HudTopBarProps {
@@ -19,6 +22,7 @@ interface HudTopBarProps {
   radioOpen: boolean;
   radioPlaying: boolean;
   adCooldownSec: number;
+  onBuyChiya: () => void;
   onToggleRadio: () => void;
   onOpenAd: () => void;
   onOpenChat: () => void;
@@ -44,6 +48,7 @@ export function HudTopBar({
   radioOpen,
   radioPlaying,
   adCooldownSec,
+  onBuyChiya,
   onToggleRadio,
   onOpenAd,
   onOpenChat,
@@ -55,6 +60,11 @@ export function HudTopBar({
   const currentStop = KATHMANDU_STOPS[state.currentStopIndex];
   const nextStop = KATHMANDU_STOPS[state.nextStopIndex];
   const stageDef = getCareerStageDef(state.career.stage);
+  const comboMult = getComboMultiplier(state.comboStreak);
+  const voicePct = Math.round(state.voiceStamina);
+  const chiyaActive = state.chiyaBoostTimer > 0;
+  const canBuyChiya =
+    state.cash >= 25 && (state.voiceStamina < 96 || state.chiyaBoostTimer <= 10);
   const progressPct = state.atStop
     ? state.isMidRouteStop
       ? Math.round(state.segmentProgress * 100)
@@ -70,20 +80,75 @@ export function HudTopBar({
       className="pointer-events-none absolute top-0 right-0 left-0 z-20 flex items-center justify-between gap-2 px-2.5 py-2 sm:px-4 sm:py-2.5"
       aria-label="Game status bar"
     >
-      {/* Top-left: Balance + Career Rank / Role */}
-      <div
-        className="pointer-events-auto flex shrink-0 items-baseline gap-2 rounded-lg border border-[#523b34]/75 bg-[#241819]/88 px-2.5 py-1.5 text-[#f6ead4] sm:px-3"
-        data-testid="hud-cash"
-      >
-        <span className="font-mono-num whitespace-nowrap text-sm font-extrabold text-[#f5ca69] sm:text-base">
-          रू {state.cash.toLocaleString()}
-        </span>
-        <span
-          className="hidden whitespace-nowrap text-[0.7rem] font-semibold text-[#dfd0ba] md:inline"
-          aria-label="Career rank"
+      {/* Top-left: Balance + Combo Streak + Voice Stamina / Chiya Break */}
+      <div className="pointer-events-auto flex shrink-0 items-center gap-1.5">
+        <div
+          className="flex items-baseline gap-2 rounded-lg border border-[#523b34]/75 bg-[#241819]/88 px-2.5 py-1.5 text-[#f6ead4] sm:px-3"
+          data-testid="hud-cash"
         >
-          {state.career.role === 'driver' ? 'चालक मोड' : stageDef.nepaliTitle}
-        </span>
+          <span className="font-mono-num whitespace-nowrap text-sm font-extrabold text-[#f5ca69] sm:text-base">
+            रू {state.cash.toLocaleString()}
+          </span>
+          <span
+            className="hidden whitespace-nowrap text-[0.7rem] font-semibold text-[#dfd0ba] lg:inline"
+            aria-label="Career rank"
+          >
+            {state.career.role === 'driver' ? 'चालक मोड' : stageDef.nepaliTitle}
+          </span>
+        </div>
+
+        {state.comboStreak >= 2 && (
+          <div
+            data-testid="hud-combo-badge"
+            title={`Fast-Service Combo Streak: ${state.comboStreak} (${comboMult}x fare tips!)`}
+            className="flex items-center gap-1 rounded-lg border border-[#e69a3e] bg-[#3a2117]/92 px-2 py-1 text-[0.68rem] font-black text-[#ffcf6e]"
+          >
+            <Flame className="h-3.5 w-3.5 shrink-0 text-[#ff8f40]" />
+            <span className="font-mono-num">{comboMult}x</span>
+          </div>
+        )}
+
+        {state.career.role === 'khalasi' && (
+          <button
+            type="button"
+            onClick={onBuyChiya}
+            disabled={!canBuyChiya}
+            data-testid="hud-chiya-btn"
+            title={
+              chiyaActive
+                ? `Masala Chiya boost active (${Math.ceil(state.chiyaBoostTimer)}s) · Voice ${voicePct}%`
+                : `Voice Stamina ${voicePct}% — Click for Masala Chiya & Samosa Break (-रू 25: 100% Voice + 35s Speed Boost)`
+            }
+            className={`flex h-8 items-center gap-1.5 rounded-lg border px-2 text-[0.65rem] font-extrabold sm:h-9 ${
+              voicePct < 25
+                ? 'cursor-pointer border-[#e85d52] bg-[#3d1919]/92 text-[#ff9f96]'
+                : chiyaActive
+                  ? 'border-[#8cd994]/80 bg-[#1f3325]/90 text-[#9ce6a4]'
+                  : canBuyChiya
+                    ? 'cursor-pointer border-[#5c4239] bg-[#241819]/88 text-[#f5e7cf] hover:border-[#f4be55]'
+                    : 'cursor-default border-[#4a3632] bg-[#241819]/75 text-[#b59e88]'
+            }`}
+          >
+            <Volume2 className="h-3.5 w-3.5 shrink-0" />
+            <div className="flex flex-col items-start leading-none">
+              <span className="font-mono-num text-[0.62rem]">
+                {chiyaActive ? `चिया ${Math.ceil(state.chiyaBoostTimer)}s` : `चिया -रू25`}
+              </span>
+              <span className="mt-0.5 h-1 w-10 overflow-hidden rounded-full bg-[#4a3632]">
+                <span
+                  className={`block h-full ${
+                    voicePct < 25
+                      ? 'bg-[#e85d52]'
+                      : chiyaActive
+                        ? 'bg-[#8cd994]'
+                        : 'bg-[#f4be55]'
+                  }`}
+                  style={{ width: `${voicePct}%` }}
+                />
+              </span>
+            </div>
+          </button>
+        )}
       </div>
 
       {/* Top-centre: Current Kathmandu stop, direction, weather & time phase */}

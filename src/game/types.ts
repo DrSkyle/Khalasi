@@ -93,6 +93,17 @@ export type PassengerLifecycleState =
 export type SeatPreference = 'window' | 'aisle' | 'front' | 'back' | 'any';
 export type WaitingBehavior = 'watchful' | 'calm' | 'impatient';
 
+export interface StudentIdCard {
+  studentName: string;
+  collegeName: string;
+  validUntilBS: number; // Current B.S. year is 2083; >= 2083 valid, < 2083 expired
+  issueReason: 'valid' | 'expired' | 'fake_college' | 'photocopy';
+  stampText: string;
+  discountFare: number; // 45% student discount fare
+  fullFare: number;
+  inspected: boolean;
+}
+
 export interface Passenger {
   id: string;
   name: string;
@@ -119,6 +130,7 @@ export interface Passenger {
   underpaid: boolean; // offered note is less than trueFare
   pendingShortage: number; // if caught shortchanging, how much the rider demands back!
   isStudent: boolean;
+  studentCard?: StudentIdCard | null;
   isEvader: boolean;
   alertness: number; // 0..1 chance to count change and catch shortchanging
   liedTo: boolean;
@@ -395,7 +407,13 @@ export type DynamicEventKind =
   | 'vendor_chiya_offer'
   | 'seat_disagreement'
   | 'heavy_bag_assist'
-  | 'recurring_reunion';
+  | 'recurring_reunion'
+  | 'traffic_police_check'
+  | 'rival_microbus_race'
+  | 'pickpocket_alert'
+  | 'drunk_uncle_mahila'
+  | 'tourist_foreign_cash'
+  | 'tarkari_sack_aisle';
 
 export interface ActiveDynamicEvent {
   id: string;
@@ -411,6 +429,9 @@ export interface ActiveDynamicEvent {
   resolved: boolean;
   rewardCash?: number;
   costCash?: number;
+  urgent?: boolean;
+  shoutCount?: number;
+  shoutTarget?: number;
 }
 
 export interface DynamicEventSystemState {
@@ -591,6 +612,11 @@ export interface GameState {
   selectedPassengerId: string | null;
   spatialFeedback: SpatialFeedback | null;
   callCooldown: number; // real 3.8s voice cooldown — no spam calling!
+  // Rush Combo, Voice Stamina & Chiya Boost
+  comboStreak: number;
+  comboTimer: number;
+  voiceStamina: number; // 0..100
+  chiyaBoostTimer: number; // seconds of Masala Chiya hustle boost remaining
   // Life & Time Progression
   year: number;
   month: number; // 1..12

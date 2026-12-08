@@ -1737,6 +1737,24 @@ export class MicrobusRenderer {
       wavePhase: this.t * 6 + p.x * 0.1,
     });
 
+    // Crisp laminated Student ID badge when a student is flashing their card for 45% discount
+    if (p.fareReady && !p.farePaid && p.studentCard && !p.studentCard.inspected) {
+      ctx.save();
+      const bob = Math.sin(this.t * 5 + p.x) * 2;
+      roundRectPath(ctx, -16, -94 + bob, 32, 16, 4);
+      ctx.fillStyle = '#e6f0fa';
+      ctx.fill();
+      ctx.strokeStyle = '#2d4f73';
+      ctx.lineWidth = 1.6;
+      ctx.stroke();
+      ctx.fillStyle = '#1f4369';
+      ctx.font = '900 9px Plus Jakarta Sans, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('ID 45%', 0, -83 + bob);
+      ctx.textAlign = 'left';
+      ctx.restore();
+    }
+
     // Restrained single [E] micro-keycap ONLY when this passenger is the active in-reach target
     if (isNearestReachable && !selected) {
       ctx.save();

@@ -21,9 +21,9 @@ export const UPGRADE_DEFS: readonly UpgradeDef[] = [
     id: 'engine',
     name: 'Engine',
     nepaliName: 'इन्जिन',
-    description: 'Stronger diesel torque for hill climbs & smoother pulls.',
+    description: 'Stronger diesel torque for hill climbs & faster loops.',
     costs: [450, 1100, 2400],
-    effectSummary: ['+8% cruise & torque', '+16% cruise & torque', '+24% cruise & torque'],
+    effectSummary: ['+12% speed & torque', '+24% speed & torque', '+36% speed & torque'],
   },
   {
     id: 'brakes',
@@ -69,9 +69,9 @@ export const UPGRADE_DEFS: readonly UpgradeDef[] = [
     id: 'interior',
     name: 'Interior',
     nepaliName: 'भित्री सजावट',
-    description: 'Padded seats, brass grab rails & cleaner cabin for happier riders.',
+    description: 'Padded seats, brass grab rails & cleaner cabin for bigger fare tips.',
     costs: [400, 980, 2100],
-    effectSummary: ['+Rs. 2 comfort tip', '+Rs. 5 comfort tip', '+Rs. 8 comfort tip'],
+    effectSummary: ['+Rs. 5 fare tip', '+Rs. 11 fare tip', '+Rs. 18 fare tip'],
   },
   {
     id: 'exterior',
@@ -79,7 +79,7 @@ export const UPGRADE_DEFS: readonly UpgradeDef[] = [
     nepaliName: 'बाहिरी सजावट',
     description: 'Bright LED headlamps, roof carrier & traditional Nepali motifs.',
     costs: [380, 940, 1950],
-    effectSummary: ['+6% curb demand', '+12% curb demand', '+18% curb demand'],
+    effectSummary: ['+14% curb demand', '+28% curb demand', '+42% curb demand'],
   },
   {
     id: 'capacity',
@@ -206,10 +206,14 @@ export function computeVehicleModifiers(
   condition: BusCondition,
   isRaining: boolean
 ): VehiclePhysicsModifiers {
-  const engCond = 0.78 + (Math.max(0, Math.min(100, condition.engine)) / 100) * 0.22;
-  const brkCond = 0.76 + (Math.max(0, Math.min(100, condition.brakes)) / 100) * 0.24;
-  const tyrCond = 0.78 + (Math.max(0, Math.min(100, condition.tyres)) / 100) * 0.22;
-  const susCond = 1.35 - (Math.max(0, Math.min(100, condition.suspension)) / 100) * 0.35;
+  const clampedEng = Math.max(0, Math.min(100, condition.engine));
+  const engCond =
+    clampedEng < 40
+      ? 0.62 + (clampedEng / 40) * 0.22
+      : 0.84 + ((clampedEng - 40) / 60) * 0.16;
+  const brkCond = 0.74 + (Math.max(0, Math.min(100, condition.brakes)) / 100) * 0.26;
+  const tyrCond = 0.76 + (Math.max(0, Math.min(100, condition.tyres)) / 100) * 0.24;
+  const susCond = 1.38 - (Math.max(0, Math.min(100, condition.suspension)) / 100) * 0.38;
 
   const rainBaseGrip = isRaining ? 0.76 : 1.0;
   const rainGripMultiplier = Math.min(
@@ -218,17 +222,18 @@ export function computeVehicleModifiers(
   );
 
   return {
-    speedMultiplier: (1 + upgrades.engine * 0.08) * engCond,
-    accelMultiplier: (1 + upgrades.engine * 0.09 + upgrades.transmission * 0.06) * engCond,
-    brakeMultiplier: (1 + upgrades.brakes * 0.12) * brkCond * rainGripMultiplier,
+    speedMultiplier: (1 + upgrades.engine * 0.12) * engCond,
+    accelMultiplier: (1 + upgrades.engine * 0.11 + upgrades.transmission * 0.08) * engCond,
+    brakeMultiplier: (1 + upgrades.brakes * 0.14) * brkCond * rainGripMultiplier,
     bounceMultiplier: Math.max(0.32, (1 - upgrades.suspension * 0.19) * susCond),
     rainGripMultiplier,
-    launchLagMultiplier: Math.max(0.45, 1 - upgrades.transmission * 0.16),
+    launchLagMultiplier: Math.max(0.42, 1 - upgrades.transmission * 0.18),
     comfortFareBonus:
-      upgrades.interior === 0 ? 0 : upgrades.interior === 1 ? 2 : upgrades.interior === 2 ? 5 : 8,
-    curbAttractionBonus: upgrades.exterior * 0.06,
+      upgrades.interior === 0 ? 0 : upgrades.interior === 1 ? 5 : upgrades.interior === 2 ? 11 : 18,
+    curbAttractionBonus:
+      upgrades.exterior * 0.14 - (condition.cleanliness < 40 ? 0.18 : 0),
     wearRateMultiplier: Math.max(0.42, 1 - upgrades.cooling * 0.17),
-    fuelEfficiencyMultiplier: Math.max(0.68, 1 - upgrades.engine * 0.06 - upgrades.transmission * 0.05),
+    fuelEfficiencyMultiplier: Math.max(0.62, 1 - upgrades.engine * 0.07 - upgrades.transmission * 0.06),
   };
 }
 

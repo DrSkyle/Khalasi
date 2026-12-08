@@ -20,6 +20,7 @@ import { ObjectivesModal } from './components/ObjectivesModal';
 import { PassengerCard } from './components/PassengerCard';
 import { RadioDrawer, type CustomTrack } from './components/RadioDrawer';
 import { SettlementModal } from './components/SettlementModal';
+import { StudentCardModal } from './components/StudentCardModal';
 import { TitleScreen } from './components/TitleScreen';
 import { MicrobusSoundEngine } from './game/audio/soundEngine';
 import { GameManager } from './game/core/GameManager';
@@ -50,6 +51,7 @@ import {
 import {
   boardPassenger,
   needsCashPouch,
+  needsStudentCardCheck,
   spawnStreetPedestrian,
 } from './game/systems/simulation';
 import {
@@ -859,6 +861,16 @@ export default function App() {
     [ensureAudio, persistNow, syncHud]
   );
 
+  const handleResolveStudentCard = useCallback(
+    (passengerId: string, decision: 'accept_discount' | 'reject_full') => {
+      ensureAudio();
+      managerRef.current!.resolveStudentCard(passengerId, decision);
+      persistNow();
+      syncHud();
+    },
+    [ensureAudio, persistNow, syncHud]
+  );
+
   const handleGuide = useCallback(
     (passengerId: string) => {
       ensureAudio();
@@ -1189,7 +1201,7 @@ export default function App() {
           } else if (s.khalasiSpeech) {
             nextBubble = makeBubble(
               'khalasi',
-              s.career.role === 'driver' ? 'AI खलासी' : 'खलासी',
+              s.career.role === 'driver' ? 'कान्छा खलासी' : 'खलासी',
               s.khalasiSpeech,
               s.khalasiX - 10,
               KHALASI_POS.y - 105
@@ -1325,6 +1337,13 @@ export default function App() {
             radioOpen={radioOpen}
             radioPlaying={fmActive || customPlaying}
             adCooldownSec={adCooldownSec}
+            onBuyChiya={() => {
+              ensureAudio();
+              if (manager.buyChiyaBreak().ok) {
+                persistNow();
+              }
+              syncHud();
+            }}
             onToggleRadio={() => setRadioOpen((v) => !v)}
             onOpenAd={() => {
               setRadioOpen(false);
@@ -1479,6 +1498,23 @@ export default function App() {
             </div>
           )}
       </div>
+
+      {/* Papers, Please — Nepali Student ID Inspection Modal */}
+      {state.phase === 'PLAYING' &&
+        !state.paused &&
+        !anyModalOpen &&
+        state.career.role === 'khalasi' &&
+        selectedPassenger &&
+        needsStudentCardCheck(selectedPassenger) && (
+          <StudentCardModal
+            passenger={selectedPassenger}
+            onResolve={handleResolveStudentCard}
+            onClose={() => {
+              manager.cancelInteraction();
+              syncHud();
+            }}
+          />
+        )}
 
       {/* Tactile Nepali Cash-Pouch */}
       {state.phase === 'PLAYING' &&

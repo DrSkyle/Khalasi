@@ -28,6 +28,7 @@ import {
   askPassengerToMoveSeat,
   assistPassenger,
   buyBusUpgrade,
+  buyChiyaBreak,
   buyDrivingLicense,
   buyOwnMicrobusAndPromote,
   callOutToStreet,
@@ -40,6 +41,7 @@ import {
   interactNearestPassenger,
   moveKhalasiByInput,
   resolveCaughtDispute,
+  resolveStudentCard,
   resolveUnderpayment,
   setCameraView,
   slapRoofAction,
@@ -357,6 +359,27 @@ export class GameManager {
       });
     }
     return res;
+  }
+
+  public resolveStudentCard(
+    passengerId: string,
+    decision: 'accept_discount' | 'reject_full'
+  ) {
+    const res = resolveStudentCard(this.state, passengerId, decision);
+    if (res.ok && res.earned > 0) {
+      this.events.emit('FARE_RECEIVED', {
+        passengerId,
+        amount: res.earned,
+        trueFare: res.earned,
+        changeGiven: 0,
+        shortage: 0,
+      });
+    }
+    return res;
+  }
+
+  public buyChiyaBreak() {
+    return buyChiyaBreak(this.state);
   }
 
   public cancelInteraction(): void {

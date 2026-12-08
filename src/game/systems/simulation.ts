@@ -51,8 +51,13 @@ import {
 } from './economySystem';
 import {
   createInitialDynamicEventState,
+  resolveDynamicEvent,
   stepDynamicEvents,
 } from './eventSystem';
+import {
+  generateStudentIdCard,
+  isStudentCardLegit,
+} from './studentCardSystem';
 import {
   computeVehicleModifiers,
   createInitialCondition,
@@ -244,8 +249,19 @@ export function addInteractionEffect(
   }
 }
 
+export function getComboMultiplier(streak: number): number {
+  if (streak < 2) return 1;
+  return Math.min(2, 1 + Math.floor(streak / 2) * 0.25);
+}
+
+export function needsStudentCardCheck(p: Passenger | null | undefined): boolean {
+  if (!p || p.state === 'exiting') return false;
+  return Boolean(p.fareReady && !p.farePaid && p.studentCard && !p.studentCard.inspected);
+}
+
 export function needsCashPouch(p: Passenger | null | undefined): boolean {
   if (!p || p.state === 'exiting') return false;
+  if (needsStudentCardCheck(p)) return false;
   if (p.pendingShortage > 0) return true;
   return p.fareReady && !p.farePaid && p.tenderedNote !== p.trueFare;
 }
@@ -316,6 +332,10 @@ export function createInitialState(saved?: SavedCareer | null): GameState {
     selectedPassengerId: null,
     spatialFeedback: null,
     callCooldown: 0,
+    comboStreak: 0,
+    comboTimer: 0,
+    voiceStamina: 100,
+    chiyaBoostTimer: 0,
     year: saved ? saved.year : 1,
     month: saved ? saved.month : 1,
     lapsCompleted: saved ? saved.lapsCompleted : 0,
@@ -523,7 +543,8 @@ export function moveKhalasiByInput(state: GameState, dir: -1 | 0 | 1, dt: number
   state.khalasiFacing = dir;
 
   const obstacles = collectAisleObstacles(state.passengers);
-  const desiredX = prevX + dir * 210 * dt;
+  const walkSpeedMult = state.chiyaBoostTimer > 0 ? 1.25 : 1.0;
+  const desiredX = prevX + dir * 210 * walkSpeedMult * dt;
   const resolved = interior.resolveAisleMovement(prevX, desiredX, obstacles);
   state.khalasiX = resolved.x;
   const moved = Math.abs(resolved.x - prevX) > 0.05;
@@ -688,6 +709,15 @@ function openPassengerInteraction(state: GameState, p: Passenger): void {
   // 1. Active shortchange dispute -> open Cash Pouch resolution immediately
   if (p.pendingShortage > 0) {
     state.selectedPassengerId = p.id;
+    return;
+  }
+
+  // 1b. Student ID Card inspection ("Papers, Please" on a microbus!)
+  if (needsStudentCardCheck(p)) {
+    state.selectedPassengerId = p.id;
+    emitSignal(state, 'note_rustle');
+    p.speech = 'दाइ, विद्यार्थी कार्ड छ — ४५% छुट दिनुस् है!';
+    p.speechTimer = 3.0;
     return;
   }
 
@@ -881,6 +911,8 @@ export function boardPassenger(
     forceStopsRemaining?: number;
     forceMidRouteProgress?: number | null;
     forceAlertness?: number;
+    skipStudentCard?: boolean;
+    forceStudentCard?: boolean;
   }
 ): Passenger | null {
   state.nextSeq += 1;
@@ -929,8 +961,25 @@ export function boardPassenger(
 
   const rawFare =
     stop.baseFare + tier.fareBonus + mods.comfortFareBonus + Math.min(3, stopsRemaining - 1) * 5;
-  const trueFare = isStudent ? Math.max(15, Math.round((rawFare * 0.65) / 5) * 5) : rawFare;
-  const tenderedNote = opts?.forceTenderedNote ?? pickBanknote(trueFare, seq, isEvader);
+  const studentName =
+    regularDef?.nepaliName ?? opts?.fromCommuter?.name ?? def.names[seq % def.names.length];
+  const wantsCardCheck =
+    !opts?.skipStudentCard &&
+    (opts?.forceStudentCard ||
+      ((arch === 'college_boy' || arch === 'college_girl') &&
+        isStudent &&
+        hashRand(seq * 59) < 0.55));
+  const studentCard = wantsCardCheck
+    ? generateStudentIdCard(studentName, rawFare, seq)
+    : null;
+  const trueFare = studentCard
+    ? rawFare
+    : isStudent
+      ? Math.max(15, Math.round((rawFare * 0.65) / 5) * 5)
+      : rawFare;
+  const tenderedNote =
+    opts?.forceTenderedNote ??
+    (studentCard ? rawFare : pickBanknote(trueFare, seq, isEvader));
 
   // Realistic delay (16–32s) after settling in before reaching for their wallet!
   const fareWaitTimer = opts?.forceFareReady ? 0 : 16 + Math.floor(hashRand(seq * 37) * 16);
@@ -966,6 +1015,7 @@ export function boardPassenger(
     underpaid: tenderedNote < trueFare,
     pendingShortage: 0,
     isStudent,
+    studentCard,
     isEvader,
     alertness: opts?.forceAlertness ?? def.alertness,
     liedTo: false,
@@ -1105,6 +1155,10 @@ export function startGame(state: GameState, startInside = false): void {
   state.selectedPassengerId = null;
   state.spatialFeedback = null;
   state.callCooldown = 0;
+  state.comboStreak = 0;
+  state.comboTimer = 0;
+  state.voiceStamina = 100;
+  state.chiyaBoostTimer = 0;
   state.completedJourneys = 0;
   state.unpaidExits = 0;
   state.passengers = [];
@@ -1150,6 +1204,7 @@ export function startGame(state: GameState, startInside = false): void {
     forceTenderedNote: 50,
     forceStopsRemaining: 3,
     forceWrongSeat: false,
+    skipStudentCard: true,
   });
   boardPassenger(state, {
     archetype: 'college_boy',
@@ -1157,12 +1212,14 @@ export function startGame(state: GameState, startInside = false): void {
     forceFareReady: false,
     forceTenderedNote: 100,
     forceStopsRemaining: 2,
+    skipStudentCard: true,
   });
   boardPassenger(state, {
     archetype: 'mahila_market',
     forceFareReady: false,
     forceTenderedNote: 100,
     forceStopsRemaining: 4,
+    skipStudentCard: true,
   });
 
   for (const p of state.passengers) {
@@ -1215,8 +1272,23 @@ export function callOutToStreet(
   state: GameState,
   specificPedId?: string
 ): { called: boolean; reason: string } {
+  // Pressing C / Megaphone during a Rival Microbus Race counts directly as a competitive shout!
+  if (state.dynamicEvents.active?.kind === 'rival_microbus_race') {
+    const res = resolveDynamicEvent(state, 'primary');
+    return {
+      called: res.ok,
+      reason: res.summary || 'Shouted against rival microbus!',
+    };
+  }
+
   if (state.callCooldown > 0) {
     return { called: false, reason: 'Catching breath...' };
+  }
+
+  if (state.voiceStamina < 12) {
+    state.khalasiSpeech = 'खोक्यो... आवाज बस्यो! चिया पिउनुपर्‍यो!';
+    state.khalasiSpeechTimer = 2.4;
+    return { called: false, reason: 'Voice hoarse — take a Masala Chiya break!' };
   }
 
   const cap = getCapacity(state);
@@ -1227,6 +1299,7 @@ export function callOutToStreet(
   }
 
   state.callCooldown = 3.8;
+  state.voiceStamina = Math.max(0, state.voiceStamina - 14);
   state.khalasiActionTimer = 0.7;
   const nextStop = KATHMANDU_STOPS[state.nextStopIndex];
   const destAfter = KATHMANDU_STOPS[(state.nextStopIndex + 1) % KATHMANDU_STOPS.length];
@@ -1294,6 +1367,176 @@ export function callOutToStreet(
   return { called: true, reason: `${target.name} is walking over to board.` };
 }
 
+export function buyChiyaBreak(state: GameState): {
+  ok: boolean;
+  reason: string;
+} {
+  if (state.phase !== 'PLAYING') {
+    return { ok: false, reason: 'Not in active shift.' };
+  }
+  const cost = 25;
+  if (state.cash < cost) {
+    state.khalasiSpeech = 'चिया खान रू २५ पनि पुगेन!';
+    state.khalasiSpeechTimer = 2.2;
+    return { ok: false, reason: 'Need Rs. 25 for Masala Chiya & Samosa.' };
+  }
+  if (state.voiceStamina >= 96 && state.chiyaBoostTimer > 10) {
+    return { ok: false, reason: 'Already refreshed with Masala Chiya!' };
+  }
+  state.cash -= cost;
+  state.voiceStamina = 100;
+  state.chiyaBoostTimer = 35;
+  state.khalasiSpeech = 'आहा! तातो मसला चिया र समोसा — आवाज खुल्यो!';
+  state.khalasiSpeechTimer = 2.6;
+  addNotice(
+    state,
+    state.khalasiX,
+    KHALASI_POS.y - 76,
+    'मसला चिया! 100% आवाज +25% स्पीड',
+    '#f5ca69'
+  );
+  emitSignal(state, 'help_chime');
+  return { ok: true, reason: 'Voice restored to 100% + 35s hustle boost!' };
+}
+
+export function resolveStudentCard(
+  state: GameState,
+  passengerId: string,
+  decision: 'accept_discount' | 'reject_full'
+): {
+  ok: boolean;
+  earned: number;
+  wasLegit: boolean;
+  caughtFake: boolean;
+  outcomeText: string;
+} {
+  const p = state.passengers.find((x) => x.id === passengerId && x.state !== 'exiting');
+  if (!p || !needsStudentCardCheck(p) || !p.studentCard) {
+    return {
+      ok: false,
+      earned: 0,
+      wasLegit: false,
+      caughtFake: false,
+      outcomeText: 'No student ID pending.',
+    };
+  }
+
+  const card = p.studentCard;
+  const wasLegit = isStudentCardLegit(card);
+  card.inspected = true;
+  p.farePaid = true;
+  p.fareReady = false;
+  p.underpaid = false;
+  p.pendingShortage = 0;
+  p.popAnim = 0.75;
+  state.khalasiActionTimer = 0.5;
+  state.selectedPassengerId = null;
+
+  const isDriverMode = state.career.role === 'driver';
+  const scale = (amt: number) => (isDriverMode ? Math.max(5, Math.round(amt * 0.6)) : amt);
+
+  let earned = 0;
+  let caughtFake = false;
+  let outcomeText = '';
+
+  if (decision === 'accept_discount') {
+    const base = scale(card.discountFare);
+    if (wasLegit) {
+      state.comboStreak += 1;
+      state.comboTimer = 20;
+      const mult = getComboMultiplier(state.comboStreak);
+      const comboTip = mult > 1 ? Math.round(base * (mult - 1)) : 0;
+      earned = base + comboTip;
+      state.honestyScore = clamp(state.honestyScore + 3, 0, 100);
+      state.driver.trust = clamp(state.driver.trust + 2, 0, 100);
+      grantCareerXp(state, 18);
+      p.mood = 'happy';
+      p.speech = 'धन्यवाद दाइ! विद्यार्थी छुट दिनुभएकोमा!';
+      p.speechTimer = 2.8;
+      state.khalasiSpeech = 'ल ठीक छ भाइ, सक्कली कार्ड रहेछ!';
+      state.khalasiSpeechTimer = 2.2;
+      addNotice(
+        state,
+        p.x,
+        p.y - 76,
+        comboTip > 0 ? `+रू ${earned} (${mult}x)` : `+रू ${earned} · विद्यार्थी`,
+        '#8cd994'
+      );
+      emitSignal(state, 'coin_clink', { earned });
+      outcomeText = `Valid student ID honored (+Rs. ${earned})`;
+    } else {
+      earned = base;
+      state.comboStreak = 0;
+      state.comboTimer = 0;
+      state.honestyScore = clamp(state.honestyScore - 1, 0, 100);
+      grantCareerXp(state, 6);
+      p.mood = 'happy';
+      p.speech = 'हाहा, पुरानो कार्ड पनि चल्यो!';
+      p.speechTimer = 3.0;
+      state.khalasiSpeech = 'ए... कार्ड राम्रोसँग हेर्नुपर्ने थियो!';
+      state.khalasiSpeechTimer = 2.4;
+      addNotice(state, p.x, p.y - 76, `+रू ${earned} (नक्कली कार्ड!)`, '#f4c762');
+      emitSignal(state, 'coin_clink', { earned });
+      outcomeText = `Fake/expired ID slipped past (+Rs. ${earned})`;
+    }
+  } else {
+    if (!wasLegit) {
+      caughtFake = true;
+      state.comboStreak += 1;
+      state.comboTimer = 20;
+      const base = scale(card.fullFare);
+      const sharpBonus = 20;
+      const mult = getComboMultiplier(state.comboStreak);
+      const comboTip = mult > 1 ? Math.round(base * (mult - 1)) : 0;
+      earned = base + sharpBonus + comboTip;
+      state.honestyScore = clamp(state.honestyScore + 4, 0, 100);
+      state.driver.trust = clamp(state.driver.trust + 3, 0, 100);
+      grantCareerXp(state, 26);
+      p.mood = 'annoyed';
+      p.speech = 'लौ दाइ, थाहा पाइहाल्नुभयो! पूरा भाडा लिनुस्!';
+      p.speechTimer = 3.0;
+      state.khalasiSpeech =
+        card.issueReason === 'expired'
+          ? 'यो त म्याद सकिएको कार्ड हो भाइ! पूरा भाडा दिनुस्!'
+          : 'नक्कली कार्ड चल्दैन है, पूरा भाडा दिनुस्!';
+      state.khalasiSpeechTimer = 2.6;
+      addNotice(state, p.x, p.y - 76, `+रू ${earned} · नक्कली समातियो!`, '#8cd994');
+      emitSignal(state, 'help_chime');
+      outcomeText = `Caught ${card.issueReason} student ID! (+Rs. ${earned})`;
+    } else {
+      earned = scale(card.discountFare);
+      state.comboStreak = 0;
+      state.comboTimer = 0;
+      state.honestyScore = clamp(state.honestyScore - 5, 0, 100);
+      state.driver.trust = clamp(state.driver.trust - 3, 0, 100);
+      grantCareerXp(state, 4);
+      p.mood = 'annoyed';
+      p.speech = 'सक्कली विद्यार्थी कार्ड छ त दाइ! किन नमान्नुभएको?';
+      p.speechTimer = 3.2;
+      state.khalasiSpeech = 'ओहो, माफ गर्नुस् है — म्याद रहेछ!';
+      state.khalasiSpeechTimer = 2.4;
+      addNotice(state, p.x, p.y - 76, `+रू ${earned} (-5 Rep)`, '#e8746b');
+      emitSignal(state, 'caught_lying');
+      outcomeText = `Wrongly rejected a valid student ID (-5 Rep)`;
+    }
+  }
+
+  state.cash += earned;
+  state.lifetimeEarned += earned;
+  state.totalFaresCollected += 1;
+  state.journeyLedger.faresEarned += earned;
+  state.journeyLedger.passengersServed += 1;
+  if ((decision === 'accept_discount' && wasLegit) || caughtFake) {
+    state.journeyLedger.honestFares += 1;
+    recordObjectiveMetric(state, 'honest_fares', 1);
+  }
+  recordObjectiveMetric(state, 'collect_fares', 1);
+  recordObjectiveMetric(state, 'earn_cash', earned);
+  evaluateAchievements(state);
+
+  return { ok: true, earned, wasLegit, caughtFake, outcomeText };
+}
+
 /**
  * TACTILE CASH-POUCH CHANGE HAND-BACK:
  * Player literally chooses how many rupees of change to hand back from their cash pouch!
@@ -1339,19 +1582,28 @@ export function handBackChange(
 
   // Case 1: Honest exact change (or exact fare with zero change)
   if (shortage === 0) {
-    const netKept =
+    const baseKept =
       state.career.role === 'driver'
         ? Math.max(5, Math.round(kept * 0.6))
         : kept;
+    state.comboStreak += 1;
+    state.comboTimer = 20;
+    const comboMult = getComboMultiplier(state.comboStreak);
+    const comboBonus = comboMult > 1 ? Math.round(baseKept * (comboMult - 1)) : 0;
+    const netKept = baseKept + comboBonus;
     p.farePaid = true;
     p.fareReady = false;
+    if (p.studentCard) p.studentCard.inspected = true;
     p.underpaid = false;
     p.pendingShortage = 0;
     p.mood = 'happy';
     state.cash += netKept;
     state.lifetimeEarned += netKept;
     state.totalFaresCollected += 1;
-    state.journeyLedger.faresEarned += netKept;
+    state.journeyLedger.faresEarned += baseKept;
+    if (comboBonus > 0) {
+      state.journeyLedger.bonusEarned += comboBonus;
+    }
     state.journeyLedger.passengersServed += 1;
     state.journeyLedger.honestFares += 1;
     state.honestyScore = clamp(state.honestyScore + 2, 0, 100);
@@ -1370,7 +1622,13 @@ export function handBackChange(
     evaluateAchievements(state);
     p.speech = pickLine(def.lines.paidHonest, state.nextSeq);
     p.speechTimer = 2.6;
-    addNotice(state, p.x, p.y - 76, `+रू ${netKept}`, '#8cd994');
+    addNotice(
+      state,
+      p.x,
+      p.y - 76,
+      comboBonus > 0 ? `+रू ${netKept} (${comboMult}x!)` : `+रू ${netKept}`,
+      '#8cd994'
+    );
     addInteractionEffect(state, {
       kind: 'note_received',
       fromX: p.x,
@@ -1444,6 +1702,8 @@ export function handBackChange(
     // Rider counts the notes in their hand and calls you out immediately!
     p.pendingShortage = shortage;
     p.mood = 'annoyed';
+    state.comboStreak = 0;
+    state.comboTimer = 0;
     state.totalLiesCaught += 1;
     state.honestyScore = clamp(state.honestyScore - 6, 0, 100);
     state.shakeTrauma = state.settings.reducedMotion ? 0 : 0.22;
@@ -1528,6 +1788,8 @@ export function resolveUnderpayment(
   p.pendingShortage = 0;
 
   if (action === 'request_balance') {
+    state.comboStreak += 1;
+    state.comboTimer = 20;
     const earned =
       state.career.role === 'driver'
         ? Math.max(5, Math.round(p.trueFare * 0.6))
@@ -1839,6 +2101,11 @@ export function slapRoofAction(state: GameState): void {
   if (state.phase !== 'PLAYING') return;
   emitSignal(state, 'roof_slap');
   state.khalasiActionTimer = 0.6;
+  // Quick reflex: slapping roof / pressing Space during a Traffic Police check closes the door & passes!
+  if (state.dynamicEvents.active?.kind === 'traffic_police_check') {
+    resolveDynamicEvent(state, 'primary');
+    return;
+  }
   handleDriverRoofSignal(state, {
     hasActiveDoorwayTransfer,
     emitSignal,
@@ -1884,6 +2151,8 @@ function performPullOverStop(state: GameState, isMajorStop: boolean): void {
     if (shouldExit) {
       if (!p.farePaid) {
         state.unpaidExits += 1;
+        state.comboStreak = 0;
+        state.comboTimer = 0;
         addNotice(state, DOOR_POS.x, 300, `${p.name} भाडा नदिई झर्‍यो!`, '#e8746b');
         state.driver.trust = clamp(state.driver.trust - 4, 0, 100);
         state.honestyScore = clamp(state.honestyScore - 1, 0, 100);
@@ -2063,6 +2332,19 @@ export function stepSimulation(state: GameState, rawDt: number): void {
   if (state.callCooldown > 0) {
     state.callCooldown = Math.max(0, state.callCooldown - dt);
   }
+  if (state.comboTimer > 0) {
+    state.comboTimer = Math.max(0, state.comboTimer - dt);
+    if (state.comboTimer === 0) {
+      state.comboStreak = 0;
+    }
+  }
+  if (state.chiyaBoostTimer > 0) {
+    state.chiyaBoostTimer = Math.max(0, state.chiyaBoostTimer - dt);
+  }
+  if (state.voiceStamina < 100) {
+    const recRate = (state.atStop ? 5.0 : 2.4) * (state.chiyaBoostTimer > 0 ? 1.8 : 1.0);
+    state.voiceStamina = Math.min(100, state.voiceStamina + recRate * dt);
+  }
   if (state.driver.speechTimer > 0) {
     state.driver.speechTimer = Math.max(0, state.driver.speechTimer - dt);
     if (state.driver.speechTimer === 0) state.driver.speech = null;
@@ -2150,7 +2432,9 @@ export function stepSimulation(state: GameState, rawDt: number): void {
         );
       }
     } else {
-      const desiredNext = prevX + Math.sign(dx) * Math.min(Math.abs(dx), 235 * dt);
+      const walkSpeedMult = state.chiyaBoostTimer > 0 ? 1.25 : 1.0;
+      const desiredNext =
+        prevX + Math.sign(dx) * Math.min(Math.abs(dx), 235 * walkSpeedMult * dt);
       const resolved = interior.resolveAisleMovement(prevX, desiredNext, obstacles);
       state.khalasiX = resolved.x;
       const moved = Math.abs(resolved.x - prevX) > 0.05;
@@ -2619,11 +2903,12 @@ export function stepSimulation(state: GameState, rawDt: number): void {
       if (p.fareWaitTimer <= 0) {
         p.fareReady = true;
         if (!p.speech && p.lastDialogueTag !== 'fare_offer_ready') {
-          p.speech =
-            p.tenderedNote > p.trueFare
+          p.speech = p.studentCard
+            ? 'दाइ, विद्यार्थी कार्ड छ — ४५% छुट!'
+            : p.tenderedNote > p.trueFare
               ? 'भाइ, भाडा लिनुस्, फिर्ता दिनुस् है।'
               : 'दाइ, भाडा लिनुस् न।';
-          p.speechTimer = 2.6;
+          p.speechTimer = 2.8;
           p.lastDialogueTag = 'fare_offer_ready';
         }
       }

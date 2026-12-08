@@ -330,6 +330,12 @@ export function CareerGarageModal({
 
           {tab === 'garage' && (
             <>
+              <div className="rounded-lg border border-[#2e6b43] bg-[#e0ebd8] px-3.5 py-2 text-xs font-semibold text-[#234a31]">
+                Pro Tip: Spending cash on upgrades <strong>never</strong> lowers
+                your Weekly or All-Time Leaderboard score — upgraded &amp;
+                repaired buses earn up to <strong>2×–3× faster</strong>!
+              </div>
+
               {/* Vehicle Condition & Maintenance */}
               <div className="rounded-lg border-2 border-[#b5946e] bg-[#ebd8ba] p-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">

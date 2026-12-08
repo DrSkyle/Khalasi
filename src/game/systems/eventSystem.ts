@@ -24,6 +24,12 @@ function detRand(seed: number): number {
 }
 
 export const ALL_EVENT_KINDS: readonly DynamicEventKind[] = [
+  'traffic_police_check',
+  'rival_microbus_race',
+  'pickpocket_alert',
+  'drunk_uncle_mahila',
+  'tourist_foreign_cash',
+  'tarkari_sack_aisle',
   'late_exam_student',
   'elderly_boarding_help',
   'forgotten_umbrella',
@@ -262,6 +268,125 @@ function buildEventPayload(
       };
     }
 
+    case 'traffic_police_check': {
+      const standingCount = activePax.filter((p) => p.slotId?.startsWith('st_')).length;
+      const fineAmt = standingCount >= 2 || state.doorOpen > 0.3 ? 500 : 350;
+      state.driver.speech = 'ए भाइ! अगाडि ट्राफिक दाइ छ — ढोका लगाऊ!';
+      state.driver.speechTimer = 4.0;
+      return {
+        id: `evt_${seq}`,
+        kind,
+        titleNepali: 'ट्राफिक दाइ चेकिङ!',
+        summary: `Traffic police checkpoint ahead at ${nextStop.name}! Close the door & quiet the cabin in 6s or eat a Rs. ${fineAmt} challan!`,
+        actionLabel: 'Close Door & Quiet Cabin!',
+        secondaryActionLabel: 'Risk It (Skip)',
+        passengerId: null,
+        stopId: stop.id,
+        timeRemaining: 6.5,
+        maxDuration: 6.5,
+        resolved: false,
+        rewardCash: 45,
+        costCash: fineAmt,
+        urgent: true,
+      };
+    }
+
+    case 'rival_microbus_race': {
+      state.driver.speech = 'ओइ! अर्को माइक्रोले यात्रु लैजान लाग्यो, छिटो कराऊ!';
+      state.driver.speechTimer = 4.0;
+      return {
+        id: `evt_${seq}`,
+        kind,
+        titleNepali: 'प्रतिस्पर्धी माइक्रो रेस!',
+        summary: `A rival microbus is racing you to ${nextStop.name} to steal the curb crowd! Shout out stops 3× (tap or press C) to win the crowd!`,
+        actionLabel: 'Shout Route! (0/3)',
+        secondaryActionLabel: 'Let Them Go',
+        passengerId: null,
+        stopId: stop.id,
+        timeRemaining: 7.5,
+        maxDuration: 7.5,
+        resolved: false,
+        rewardCash: 55,
+        urgent: true,
+        shoutCount: 0,
+        shoutTarget: 3,
+      };
+    }
+
+    case 'pickpocket_alert': {
+      const suspect = activePax.find((p) => p.isEvader) ?? firstPax;
+      if (suspect) {
+        suspect.speech = 'म यहीँ झर्छु है...';
+        suspect.speechTimer = 3.5;
+      }
+      return {
+        id: `evt_${seq}`,
+        kind,
+        titleNepali: 'भाग्ने यात्रु / पकेटमार!',
+        summary: 'A sneaky passenger is trying to slip out without paying & eyeing a bag near the door! Stop them before they bolt!',
+        actionLabel: 'Catch Red-Handed! (+Rs. 55)',
+        secondaryActionLabel: 'Warn Cabin',
+        passengerId: suspect?.id ?? null,
+        stopId: stop.id,
+        timeRemaining: 6.5,
+        maxDuration: 6.5,
+        resolved: false,
+        rewardCash: 55,
+        urgent: true,
+      };
+    }
+
+    case 'drunk_uncle_mahila': {
+      return {
+        id: `evt_${seq}`,
+        kind,
+        titleNepali: 'महिला सिटमा जँड्याहा काका!',
+        summary: 'A tipsy uncle refuses to vacate a reserved Mahila seat and is arguing loudly with everyone.',
+        actionLabel: 'Persuade Calmly with Driver (+Rep)',
+        secondaryActionLabel: 'Move Him to Rear Standing (+Rs. 30)',
+        passengerId: firstPax?.id ?? null,
+        stopId: stop.id,
+        timeRemaining: 14,
+        maxDuration: 14,
+        resolved: false,
+        rewardCash: 30,
+      };
+    }
+
+    case 'tourist_foreign_cash': {
+      return {
+        id: `evt_${seq}`,
+        kind,
+        titleNepali: 'विदेशी पर्यटक — डलर नोट!',
+        summary: 'A backpacker near Ratnapark tries to pay their microbus fare with a crisp US $1 bill.',
+        actionLabel: 'Explain Nepali Rs. Warmly (+Rs. 40 & Rep)',
+        secondaryActionLabel: 'Keep the $1 Note (+Rs. 95 Risky)',
+        passengerId: firstPax?.id ?? null,
+        stopId: stop.id,
+        timeRemaining: 14,
+        maxDuration: 14,
+        resolved: false,
+        rewardCash: 40,
+      };
+    }
+
+    case 'tarkari_sack_aisle': {
+      return {
+        id: `evt_${seq}`,
+        kind,
+        titleNepali: 'कालिमाटीको तरकारी बोरा!',
+        summary: 'A Kalimati vendor loaded a massive sack of potatoes & cauliflower right in the middle of the aisle!',
+        actionLabel: 'Lift to Roof Rack (-15 Voice, +Rs. 60)',
+        secondaryActionLabel: 'Charge Luggage Fare (+Rs. 35)',
+        passengerId: firstPax?.id ?? null,
+        stopId: stop.id,
+        timeRemaining: 15,
+        maxDuration: 15,
+        resolved: false,
+        rewardCash: 60,
+      };
+    }
+
     case 'recurring_reunion': {
       const regularPax = activePax.find((p) => Boolean(p.regularId));
       const regDef = regularPax?.regularId ? getRegularDef(regularPax.regularId) : null;
@@ -304,9 +429,19 @@ export function triggerDynamicEvent(
   if (forcedKind) {
     kind = forcedKind;
   } else {
-    // Prefer location-featured events + weather/regular relevance without repeating recent kinds
+    // Prefer chaotic Kathmandu rush & drama events + location-featured events without repeating recent kinds
     const hasRegularAboard = state.passengers.some((p) => Boolean(p.regularId));
+    const rushPool: DynamicEventKind[] = [
+      'traffic_police_check',
+      'rival_microbus_race',
+      'pickpocket_alert',
+      'drunk_uncle_mahila',
+      'tourist_foreign_cash',
+      'tarkari_sack_aisle',
+    ];
     const candidates: DynamicEventKind[] = [
+      ...rushPool,
+      ...rushPool,
       ...loc.featuredEvents,
       ...(state.weather === 'rain' ? (['forgotten_umbrella'] as DynamicEventKind[]) : []),
       ...(hasRegularAboard ? (['recurring_reunion'] as DynamicEventKind[]) : []),
@@ -326,7 +461,7 @@ export function triggerDynamicEvent(
   if (state.dynamicEvents.recentKinds.length > 6) {
     state.dynamicEvents.recentKinds.shift();
   }
-  state.dynamicEvents.cooldown = 26 + Math.round(detRand(seq * 7) * 14);
+  state.dynamicEvents.cooldown = 18 + Math.round(detRand(seq * 7) * 10);
   state.pendingSignals.push({ type: 'event_chime', payload: { kind } });
   return evt;
 }
@@ -345,6 +480,30 @@ export function resolveDynamicEvent(
   const evt = state.dynamicEvents.active;
   if (!evt || evt.resolved) {
     return { ok: false, kind: null, cashDelta: 0, xpDelta: 0, reputationDelta: 0, summary: '' };
+  }
+
+  // Multi-shout showdown for rival_microbus_race: requires 3 shouts to win!
+  if (evt.kind === 'rival_microbus_race' && choice === 'primary') {
+    const target = evt.shoutTarget ?? 3;
+    const nextCount = (evt.shoutCount ?? 0) + 1;
+    state.voiceStamina = Math.max(0, state.voiceStamina - 8);
+    evt.shoutCount = nextCount;
+    const nextStop = KATHMANDU_STOPS[state.nextStopIndex];
+    state.khalasiSpeech = `${nextStop.nepaliName}! ${nextStop.nepaliName}! छिटो चढ्नुस्! (${nextCount}/${target})`;
+    state.khalasiSpeechTimer = 1.6;
+    state.pendingSignals.push({ type: 'call_rider' });
+
+    if (nextCount < target) {
+      evt.actionLabel = `Shout Route! (${nextCount}/${target})`;
+      return {
+        ok: true,
+        kind: evt.kind,
+        cashDelta: 0,
+        xpDelta: 0,
+        reputationDelta: 0,
+        summary: `Shout ${nextCount}/${target}!`,
+      };
+    }
   }
 
   evt.resolved = true;
@@ -366,11 +525,13 @@ export function resolveDynamicEvent(
         cashDelta = -(evt.costCash ?? 20);
         repDelta = 5;
         xpDelta = 30;
+        state.voiceStamina = 100;
+        state.chiyaBoostTimer = Math.max(state.chiyaBoostTimer, 30);
         state.driver.trust = Math.min(100, state.driver.trust + 8);
         state.driver.mood = 'happy';
         khalasiLine = 'गुरुजी, तातो चिया लिनुस्!';
         driverLine = 'ओहो! कस्तो मीठो चिया, धन्यवाद भाइ!';
-        summary = 'Shared masala chiya with the driver (+8 Trust, +30 XP)';
+        summary = 'Shared masala chiya with driver (+8 Trust, 100% Voice, +30 XP)';
       } else {
         xpDelta = 12;
         repDelta = 1;
@@ -447,6 +608,134 @@ export function resolveDynamicEvent(
       }
       break;
 
+    case 'traffic_police_check':
+      if (choice === 'primary') {
+        state.doorOpen = 0;
+        cashDelta = 45;
+        repDelta = 5;
+        xpDelta = 36;
+        state.comboStreak += 1;
+        state.comboTimer = 20;
+        khalasiLine = 'सबै सिटमा बस्नुस् है! ढोका बन्द भयो, नमस्कार ट्राफिक दाइ!';
+        driverLine = 'स्याबास भाइ! चिट बच्यो!';
+        summary = 'Passed Traffic Police check cleanly! (+Rs. 45, +Combo)';
+      } else {
+        const fine = evt.costCash ?? 350;
+        cashDelta = -fine;
+        repDelta = -6;
+        xpDelta = 5;
+        state.comboStreak = 0;
+        state.comboTimer = 0;
+        state.shakeTrauma = Math.min(1, state.shakeTrauma + 0.55);
+        khalasiLine = `लौ बर्बाद! रू ${fine} चिट काट्यो!`;
+        driverLine = 'भनेको मानिनस् नि भाइ!';
+        summary = `Fined Rs. ${fine} by Traffic Police!`;
+      }
+      break;
+
+    case 'rival_microbus_race':
+      if (choice === 'primary') {
+        cashDelta = 55;
+        repDelta = 5;
+        xpDelta = 38;
+        state.comboStreak += 1;
+        state.comboTimer = 20;
+        khalasiLine = 'जितिहालियो नि गुरुजी! सबै यात्रु हाम्रै गाडीमा!';
+        driverLine = 'हाहा! त्यो अर्को माइक्रो पछि पर्‍यो!';
+        summary = 'Beat the rival microbus! (+Rs. 55 hustle bonus, +Combo)';
+      } else {
+        cashDelta = 0;
+        repDelta = 0;
+        xpDelta = 10;
+        state.comboStreak = 0;
+        state.comboTimer = 0;
+        khalasiLine = 'जान देऊ गुरुजी, अर्को स्टपमा लिउँला।';
+        summary = 'Let the rival microbus pass.';
+      }
+      break;
+
+    case 'pickpocket_alert':
+      if (choice === 'primary') {
+        cashDelta = 55;
+        repDelta = 7;
+        xpDelta = 40;
+        state.comboStreak += 1;
+        state.comboTimer = 20;
+        khalasiLine = 'ओइ! कहाँ भाग्न खोज्या? भाडा निकाल्!';
+        driverLine = 'ठीक गरिस् भाइ! यात्रुको सामान बच्यो!';
+        summary = 'Caught fare evader/pickpocket red-handed! (+Rs. 55 Hero Tip, +7 Rep)';
+      } else {
+        cashDelta = 15;
+        repDelta = 3;
+        xpDelta = 22;
+        khalasiLine = 'सबैले आफ्नो झोला र खल्ती ध्यान दिनुहोला है!';
+        summary = 'Warned the cabin in time (+Rs. 15, +3 Rep)';
+      }
+      break;
+
+    case 'drunk_uncle_mahila':
+      if (choice === 'primary') {
+        cashDelta = 25;
+        repDelta = 8;
+        xpDelta = 34;
+        state.comboStreak += 1;
+        state.comboTimer = 20;
+        khalasiLine = 'काका, यो महिला सिट हो, पछाडि बस्नुस् न मायाले!';
+        driverLine = 'राम्रो मिलाइस् भाइ, झगडा भएन।';
+        summary = 'Defused drunk uncle politely (+Rs. 25, +8 Rep)';
+      } else {
+        cashDelta = 35;
+        repDelta = 4;
+        xpDelta = 28;
+        state.comboStreak += 1;
+        state.comboTimer = 20;
+        khalasiLine = 'काका उठ्नुस्, महिला सिट खाली गर्नुस्!';
+        summary = 'Cleared Mahila seat firmly (+Rs. 35, +4 Rep)';
+      }
+      break;
+
+    case 'tourist_foreign_cash':
+      if (choice === 'primary') {
+        cashDelta = 40;
+        repDelta = 7;
+        xpDelta = 32;
+        state.comboStreak += 1;
+        state.comboTimer = 20;
+        khalasiLine = 'Nepali rupees please! Namaste, welcome to Kathmandu!';
+        summary = 'Helped tourist warmly (+Rs. 40 tip, +7 Rep)';
+      } else {
+        const lucky = detRand(state.nextSeq * 17) > 0.35;
+        cashDelta = lucky ? 95 : 15;
+        repDelta = lucky ? 1 : -3;
+        xpDelta = 25;
+        khalasiLine = lucky
+          ? 'वाह! डलर त ठमेलमा साट्दा राम्रै आउँछ!'
+          : 'ए यो त पुरानो च्यातिएको नोट रहेछ!';
+        summary = lucky
+          ? 'Exchanged tourist $1 bill for Rs. 95!'
+          : 'Torn bill barely exchanged for Rs. 15!';
+      }
+      break;
+
+    case 'tarkari_sack_aisle':
+      if (choice === 'primary') {
+        state.voiceStamina = Math.max(0, state.voiceStamina - 15);
+        cashDelta = 60;
+        repDelta = 6;
+        xpDelta = 36;
+        state.comboStreak += 1;
+        state.comboTimer = 20;
+        khalasiLine = 'आन्टी, म छतमा राखिदिन्छु — बाटो खुल्ला भयो!';
+        summary = 'Lifted tarkari sack to roof rack (-15 Stamina, +Rs. 60 tip)';
+      } else {
+        cashDelta = 35;
+        repDelta = 1;
+        xpDelta = 20;
+        khalasiLine = 'आन्टी, ठूलो बोराको अलग्गै रू ३५ लाग्छ है।';
+        summary = 'Charged extra luggage fare (+Rs. 35)';
+      }
+      break;
+
     default:
       cashDelta = choice === 'primary' ? evt.rewardCash ?? 15 : 10;
       repDelta = choice === 'primary' ? 5 : 3;
@@ -515,8 +804,29 @@ export function stepDynamicEvents(state: GameState, dt: number): void {
   if (sys.active) {
     sys.active.timeRemaining = Math.max(0, sys.active.timeRemaining - dt);
     if (sys.active.timeRemaining <= 0) {
-      // Expire gently without harsh punishment
+      const expired = sys.active;
       sys.active = null;
+      if (expired.kind === 'traffic_police_check') {
+        const fine = expired.costCash ?? 350;
+        state.cash = Math.max(0, state.cash - fine);
+        state.honestyScore = Math.max(0, state.honestyScore - 6);
+        state.comboStreak = 0;
+        state.comboTimer = 0;
+        state.shakeTrauma = Math.min(1, state.shakeTrauma + 0.55);
+        state.driver.speech = `लौ बर्बाद! ट्राफिक दाइले रू ${fine} चिट काटिदियो!`;
+        state.driver.speechTimer = 3.6;
+      } else if (expired.kind === 'pickpocket_alert') {
+        state.honestyScore = Math.max(0, state.honestyScore - 5);
+        state.comboStreak = 0;
+        state.comboTimer = 0;
+        state.khalasiSpeech = 'ओइ! भाडा नतिरी भाग्यो!';
+        state.khalasiSpeechTimer = 2.8;
+      } else if (expired.kind === 'rival_microbus_race') {
+        state.comboStreak = 0;
+        state.comboTimer = 0;
+        state.khalasiSpeech = 'अर्को माइक्रोले यात्रु लग्यो यार!';
+        state.khalasiSpeechTimer = 2.6;
+      }
     }
     return;
   }
