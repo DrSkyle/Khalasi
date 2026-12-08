@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { BusAdModal } from './components/BusAdModal';
 import {
   CareerGarageModal,
   type CareerGarageTab,
@@ -97,6 +98,8 @@ export default function App() {
   const [customPlaying, setCustomPlaying] = useState(false);
   const [radioPromptOpen, setRadioPromptOpen] = useState(false);
   const radioPromptShownRef = useRef(false);
+  const [adOpen, setAdOpen] = useState(false);
+  const [adCooldownSec, setAdCooldownSec] = useState(0);
   const [hoverCursor, setHoverCursor] = useState(false);
   const [bubble, setBubble] = useState<SpeechBubbleItem | null>(null);
 
@@ -107,7 +110,16 @@ export default function App() {
     leaderboardOpen ||
     objectivesOpen ||
     titleSettingsOpen ||
+    adOpen ||
     activeSettlement !== null;
+
+  useEffect(() => {
+    if (adCooldownSec <= 0) return;
+    const t = window.setInterval(() => {
+      setAdCooldownSec((prev) => (prev <= 1 ? 0 : prev - 1));
+    }, 1000);
+    return () => window.clearInterval(t);
+  }, [adCooldownSec > 0]);
 
   useEffect(() => {
     if (!isPortrait) return;
@@ -1248,7 +1260,12 @@ export default function App() {
             state={state}
             radioOpen={radioOpen}
             radioPlaying={fmActive || customPlaying}
+            adCooldownSec={adCooldownSec}
             onToggleRadio={() => setRadioOpen((v) => !v)}
+            onOpenAd={() => {
+              setRadioOpen(false);
+              setAdOpen(true);
+            }}
             onOpenCareer={() => {
               setRadioOpen(false);
               setCareerInitialTab('career');
@@ -1553,6 +1570,22 @@ export default function App() {
             syncHud();
           }}
           onStartNewCareer={handleStartNew}
+        />
+      )}
+
+      {/* In-Bus Sponsor Ad Modal */}
+      {adOpen && (
+        <BusAdModal
+          onClaim={(reward) => {
+            ensureAudio();
+            state.cash += reward;
+            state.lifetimeEarned += reward;
+            setAdOpen(false);
+            setAdCooldownSec(60);
+            persistNow();
+            syncHud();
+          }}
+          onClose={() => setAdOpen(false)}
         />
       )}
       {/* Enforce Landscape-Only Play */}

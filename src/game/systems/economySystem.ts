@@ -44,26 +44,26 @@ export function settleCompletedJourney(
     Math.round((nowMs - ledger.startedAtMs) / 1000)
   );
 
-  // Route completion share scales fairly with career ownership & interior comfort
+  // Route completion share scales with ownership & comfort; tight margins mean fares matter
   const routeCompletionBonus =
-    (state.ownsBus ? 340 : 220) +
-    mods.comfortFareBonus * 10 +
+    (state.ownsBus ? 140 : 85) +
+    mods.comfortFareBonus * 6 +
     ledger.smoothDrivingBonus +
     ledger.bonusEarned;
 
-  // Transparent operating expenses:
+  // Operating expenses:
   // - Fuel scales with fuel efficiency upgrade
-  // - Khalasi wage applies only when operating as Driver/Owner with AI Khalasi
+  // - Khalasi wage applies when operating as Driver/Owner with AI Khalasi
   const fuelExpense = Math.round(
-    (state.ownsBus ? 75 : 40) * mods.fuelEfficiencyMultiplier
+    (state.ownsBus ? 115 : 65) * mods.fuelEfficiencyMultiplier
   );
   const khalasiWageExpense =
-    state.career.role === 'driver' || state.ownsBus ? 55 : 0;
+    state.career.role === 'driver' || state.ownsBus ? 85 : 0;
   const maintenanceExpense = ledger.maintenanceExpense;
 
   const grossRouteBonus = routeCompletionBonus;
   const routeExpenseDeduction = fuelExpense + khalasiWageExpense;
-  const settlementCashDelta = Math.max(40, grossRouteBonus - routeExpenseDeduction);
+  const settlementCashDelta = Math.max(15, grossRouteBonus - routeExpenseDeduction);
 
   state.cash += settlementCashDelta;
   state.lifetimeEarned += settlementCashDelta;

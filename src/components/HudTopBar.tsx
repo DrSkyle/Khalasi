@@ -3,6 +3,7 @@ import {
   ClipboardList,
   Cloud,
   CloudRain,
+  Megaphone,
   Pause,
   Radio,
   Sun,
@@ -16,7 +17,9 @@ interface HudTopBarProps {
   state: GameState;
   radioOpen: boolean;
   radioPlaying: boolean;
+  adCooldownSec: number;
   onToggleRadio: () => void;
+  onOpenAd: () => void;
   onOpenCareer: () => void;
   onOpenLeaderboard: () => void;
   onOpenObjectives: () => void;
@@ -38,7 +41,9 @@ export function HudTopBar({
   state,
   radioOpen,
   radioPlaying,
+  adCooldownSec,
   onToggleRadio,
+  onOpenAd,
   onOpenCareer,
   onOpenLeaderboard,
   onOpenObjectives,
@@ -108,8 +113,30 @@ export function HudTopBar({
         </div>
       </div>
 
-      {/* Top-right: Compact icon controls (Radio, Objectives, Leaderboard, Career/Garage, Pause) */}
+      {/* Top-right: Compact icon controls (Sponsor Ad, Radio, Objectives, Leaderboard, Career/Garage, Pause) */}
       <div className="pointer-events-auto flex items-center gap-1 sm:gap-1.5">
+        <button
+          type="button"
+          onClick={onOpenAd}
+          disabled={adCooldownSec > 0}
+          aria-label="Watch in-bus sponsor ad"
+          title={
+            adCooldownSec > 0
+              ? `Sponsor ad ready in ${adCooldownSec}s`
+              : 'Watch In-Bus Sponsor Ad (+रू 60)'
+          }
+          className={`relative flex h-8 items-center gap-1 rounded-lg border px-2 text-[0.65rem] font-extrabold sm:h-9 ${
+            adCooldownSec > 0
+              ? 'cursor-not-allowed border-[#4a3632] bg-[#241819]/70 text-[#8d7969]'
+              : 'cursor-pointer border-[#5c4239] bg-[#241819]/90 text-[#f5ca69] hover:border-[#f4be55]'
+          }`}
+        >
+          <Megaphone className="h-3.5 w-3.5" />
+          <span className="hidden sm:inline">
+            {adCooldownSec > 0 ? `${adCooldownSec}s` : '+रू60'}
+          </span>
+        </button>
+
         <button
           type="button"
           onClick={onToggleRadio}

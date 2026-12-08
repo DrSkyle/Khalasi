@@ -1411,6 +1411,28 @@ export class MicrobusRenderer {
       ctx.restore();
     }
 
+    // Overhead Kathmandu microbus sticker ads above grab rail
+    const cabinAds = [
+      { x: 382, bg: '#d95b3b', fg: '#fff6e4', text: 'HIMAL NOODLES' },
+      { x: 468, bg: '#2f6f7e', fg: '#fff6e4', text: 'EVEREST 4G' },
+      { x: 554, bg: '#d69c36', fg: '#231618', text: 'GORKHA TEA' },
+    ];
+    ctx.save();
+    ctx.font = 'bold 7.5px "Plus Jakarta Sans", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    for (const ad of cabinAds) {
+      roundRectPath(ctx, ad.x, 144, 78, 13, 3);
+      ctx.fillStyle = ad.bg;
+      ctx.fill();
+      ctx.strokeStyle = '#3c2924';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+      ctx.fillStyle = ad.fg;
+      ctx.fillText(ad.text, ad.x + 39, 150.5);
+    }
+    ctx.restore();
+
     // Overhead grab rail (warm polished brass when Interior upgraded!) & swaying straps
     ctx.fillStyle = interiorLv >= 1 ? '#d9aa52' : '#a89c92';
     ctx.fillRect(116, 160, 520, 4);
