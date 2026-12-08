@@ -271,7 +271,7 @@ export function CareerGarageModal({
                       <span>1. Heavy-Vehicle Driving License</span>
                     </div>
                     <p className="mt-1 text-xs text-[#543c32]">
-                      Pass the Kathmandu trial to become a licensed driver.
+                      Unlocks Driver Mode.
                     </p>
                   </div>
                   <div className="mt-3">
@@ -299,7 +299,7 @@ export function CareerGarageModal({
                       <span>2. Buy Your Own Microbus</span>
                     </div>
                     <p className="mt-1 text-xs text-[#543c32]">
-                      Become a Bus Operator (बस सञ्चालक) with highest route share &amp; full ownership.
+                      Full ownership &amp; max route share.
                     </p>
                   </div>
                   <div className="mt-3">
@@ -331,9 +331,8 @@ export function CareerGarageModal({
           {tab === 'garage' && (
             <>
               <div className="rounded-lg border border-[#2e6b43] bg-[#e0ebd8] px-3.5 py-2 text-xs font-semibold text-[#234a31]">
-                Pro Tip: Spending cash on upgrades <strong>never</strong> lowers
-                your Weekly or All-Time Leaderboard score — upgraded &amp;
-                repaired buses earn up to <strong>2×–3× faster</strong>!
+                Upgrades boost earnings <strong>2×–3×</strong> and never reduce
+                your leaderboard score.
               </div>
 
               {/* Vehicle Condition & Maintenance */}
@@ -341,10 +340,10 @@ export function CareerGarageModal({
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
                     <h3 className="text-xs font-extrabold tracking-wide text-[#241618] uppercase">
-                      Vehicle Condition &amp; Maintenance
+                      Vehicle Condition
                     </h3>
                     <p className="text-[11px] text-[#5e4439]">
-                      Worn brakes, tyres, and engine reduce handling and monsoon grip.
+                      Low condition slows the bus.
                     </p>
                   </div>
                   <div className="flex flex-wrap gap-1.5">

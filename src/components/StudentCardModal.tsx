@@ -111,8 +111,7 @@ export function StudentCardModal({
         </div>
 
         <p className="mt-2 text-center text-[0.68rem] text-[#cbb79e]">
-          Today is <strong className="text-[#f5ca69]">{CURRENT_BS_YEAR} B.S.</strong> ·
-          Check expiry year, real campus &amp; official seal!
+          Year: <strong className="text-[#f5ca69]">{CURRENT_BS_YEAR} B.S.</strong>
         </p>
 
         <div className="mt-2.5 grid grid-cols-2 gap-2">

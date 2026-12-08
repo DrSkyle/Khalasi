@@ -1467,8 +1467,7 @@ export default function App() {
                 </button>
               </div>
               <p className="mt-1.5 text-xs leading-snug text-[#dfd0ba]">
-                The bus has {tracks.length} Nepali classics ready to play in the
-                background — or you can add your own songs.
+                {tracks.length} Nepali classics ready on the bus stereo.
               </p>
               <div className="mt-3 flex items-center gap-2">
                 <button

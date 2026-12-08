@@ -45,9 +45,8 @@ export function TitleScreen({
           KHALASI
         </h1>
 
-        <p className="mt-2 text-xs leading-relaxed text-[#dfd0ba]">
-          Begin as a Kathmandu microbus khalasi, serve recurring commuters,
-          upgrade your bus, unlock Driver Mode, and climb the Valley standings.
+        <p className="mt-1.5 text-xs text-[#dfd0ba]">
+          Collect fares. Handle the rush. Rule the ring road.
         </p>
 
         <div className="mt-4 flex flex-wrap items-center gap-2">

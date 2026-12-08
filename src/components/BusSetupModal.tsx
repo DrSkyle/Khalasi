@@ -76,7 +76,7 @@ export function BusSetupModal({
         <div className="flex items-center justify-between border-b border-[#47332e] pb-2.5">
           <div className="flex items-center gap-2 text-sm font-extrabold text-[#f4be55]">
             <Bus className="h-4 w-4" />
-            <span>Register Your Microbus</span>
+            <span>Your Microbus</span>
           </div>
           <button
             type="button"
@@ -88,21 +88,15 @@ export function BusSetupModal({
           </button>
         </div>
 
-        <p className="mt-3 flex items-start gap-1.5 text-xs leading-relaxed text-[#dfd0ba]">
-          <Lock className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#f4be55]" />
-          <span>
-            Pick your unique 4-digit bus plate, bus name, and your name.{' '}
-            <strong className="text-[#fff5e2]">
-              Locked permanently once started
-            </strong>{' '}
-            — used for leaderboard rankings and prize claims.
-          </span>
+        <p className="mt-2.5 flex items-center gap-1.5 text-[0.72rem] text-[#cbb79e]">
+          <Lock className="h-3 w-3 shrink-0 text-[#f4be55]" />
+          <span>Permanent once started.</span>
         </p>
 
         {/* Bus Number Plate (Fixed prefix + 4 digits) */}
-        <div className="mt-3.5">
+        <div className="mt-3">
           <label className="block text-[0.7rem] font-extrabold tracking-wider text-[#f4be55] uppercase">
-            Bus Number (4 digits)
+            Bus Number
           </label>
           <div className="mt-1.5 flex items-center gap-2">
             <div className="rounded-lg border-2 border-[#5c4239] bg-[#9e352c] px-3 py-2 text-sm font-extrabold text-[#fff5e2]">
@@ -121,8 +115,8 @@ export function BusSetupModal({
               aria-label="4-digit bus number"
               className="font-mono-num w-28 rounded-lg border-2 border-[#5c4239] bg-[#1a1214] px-3 py-2 text-center text-base font-extrabold tracking-widest text-[#fff5e2] focus:border-[#f4be55] focus:outline-none"
             />
-            <span className="text-[0.7rem] text-[#b59e87]">
-              {cleanDigits.length}/4 digits
+            <span className="font-mono-num text-[0.7rem] text-[#b59e87]">
+              {cleanDigits.length}/4
             </span>
           </div>
         </div>
@@ -137,7 +131,7 @@ export function BusSetupModal({
             maxLength={24}
             value={busName}
             onChange={(e) => setBusName(e.target.value)}
-            placeholder="e.g. हिमाल यातायात or Sajha Express"
+            placeholder="e.g. हिमाल यातायात"
             aria-label="Bus name"
             className="mt-1.5 w-full rounded-lg border border-[#5c4239] bg-[#1a1214] px-3 py-2 text-xs font-bold text-[#fff5e2] placeholder-[#8d7969] focus:border-[#f4be55] focus:outline-none"
           />
@@ -146,7 +140,7 @@ export function BusSetupModal({
         {/* Conductor / Player Name */}
         <div className="mt-3">
           <label className="block text-[0.7rem] font-extrabold tracking-wider text-[#f4be55] uppercase">
-            Your Name (Required)
+            Your Name
           </label>
           <input
             type="text"
@@ -154,7 +148,7 @@ export function BusSetupModal({
             required
             value={displayName}
             onChange={(e) => setDisplayName(e.target.value)}
-            placeholder="Enter your name"
+            placeholder="Your name"
             aria-label="Your name"
             className="mt-1.5 w-full rounded-lg border border-[#5c4239] bg-[#1a1214] px-3 py-2 text-xs font-bold text-[#fff5e2] placeholder-[#8d7969] focus:border-[#f4be55] focus:outline-none"
           />
@@ -162,7 +156,7 @@ export function BusSetupModal({
 
         {/* Live Plate Preview */}
         <div className="mt-3.5 rounded-lg border border-[#4a3632] bg-[#1a1214] px-3 py-2 text-center text-xs font-bold text-[#f5ca69]">
-          {PLATE_PREFIX} {cleanDigits || '____'} · {cleanBusName || 'Your Bus Name'}
+          {PLATE_PREFIX} {cleanDigits || '____'} · {cleanBusName || 'Bus Name'}
         </div>
 
         {error && (
@@ -176,11 +170,7 @@ export function BusSetupModal({
           disabled={!isValid || checking}
           className="mt-4 w-full cursor-pointer rounded-lg bg-[#f4be55] px-4 py-2.5 text-xs font-extrabold text-[#231618] hover:bg-[#ffcf6e] disabled:cursor-not-allowed disabled:bg-[#3d2d2a] disabled:text-[#8d7969]"
         >
-          {checking
-            ? 'Checking plate availability...'
-            : isValid
-              ? 'Lock Plate & Start Route'
-              : 'Enter your name, 4-digit number & bus name'}
+          {checking ? 'Checking...' : 'Start Route'}
         </button>
       </form>
     </div>

@@ -227,8 +227,8 @@ export function LeaderboardModal({
                 </span>
               </div>
               <p className="mt-0.5 text-[0.7rem] leading-snug text-[#dfd0ba]">
-                Resets every Monday (All-Time Rs. never resets). Top Weekly Rs.
-                earner wins Rs. 100 (eSewa / Top-up) + 50% of{' '}
+                Resets every Monday (All-Time never resets). #1 wins Rs. 100
+                (eSewa / Top-up) + 50% of{' '}
                 <a
                   href="https://www.app.reffero.com/skyyy"
                   target="_blank"
@@ -237,16 +237,20 @@ export function LeaderboardModal({
                 >
                   Chiya with Dev
                 </a>{' '}
-                tips. Claim in{' '}
-                <a
-                  href="https://discord.gg/CwxjycqEXP"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="font-bold text-[#9aa5ff] underline hover:text-white"
-                >
-                  Discord
-                </a>{' '}
-                with your bus plate every Sunday!
+                tips.{' '}
+                <strong className="text-[#fff5e2]">
+                  Claim in{' '}
+                  <a
+                    href="https://discord.gg/CwxjycqEXP"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="font-bold text-[#9aa5ff] underline hover:text-white"
+                  >
+                    Discord
+                  </a>{' '}
+                  within 24 hours
+                </strong>{' '}
+                with your bus plate.
               </p>
             </div>
           </div>
@@ -299,8 +303,7 @@ export function LeaderboardModal({
             ) : !data || data.entries.length === 0 ? (
               <div className="p-6 text-center text-xs leading-relaxed text-[#5e4439]">
                 <Trophy className="mx-auto mb-2 h-6 w-6 text-[#b58a4a]" />
-                No verified journeys recorded yet. Save your profile above or complete a
-                Kalanki–Koteshwor loop to post the first official entry!
+                No rides logged yet — finish a loop to appear here.
               </div>
             ) : (
               <div className="divide-y divide-[#e0ceaf]">
