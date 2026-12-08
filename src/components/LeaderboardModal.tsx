@@ -33,13 +33,13 @@ const CATEGORIES: ReadonlyArray<{
   format: (v: number, r: LeaderboardPlayerRecord) => string;
 }> = [
   {
-    id: 'lifetime_net_earnings',
-    label: 'Lifetime Rs.',
+    id: 'weekly_earnings',
+    label: 'Weekly Rs. (Prize)',
     format: (v) => `Rs. ${v.toLocaleString()}`,
   },
   {
-    id: 'weekly_earnings',
-    label: 'Weekly Rs.',
+    id: 'lifetime_net_earnings',
+    label: 'All-Time Rs.',
     format: (v) => `Rs. ${v.toLocaleString()}`,
   },
   {
@@ -76,7 +76,7 @@ export function LeaderboardModal({
   onUpdateProfile,
   onClose,
 }: LeaderboardModalProps) {
-  const [category, setCategory] = useState<LeaderboardCategory>('lifetime_net_earnings');
+  const [category, setCategory] = useState<LeaderboardCategory>('weekly_earnings');
   const [searchQuery, setSearchQuery] = useState('');
   const [loading, setLoading] = useState(true);
   const [data, setData] = useState<LeaderboardResponse | null>(null);
@@ -221,10 +221,14 @@ export function LeaderboardModal({
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-1.5 text-xs font-extrabold text-[#f5ca69]">
                 <Trophy className="h-3.5 w-3.5 shrink-0" />
-                <span>Weekly #1 Prize: Rs. 100 + Community Pool</span>
+                <span>
+                  Weekly #1 Prize: Rs. 100 + Community Pool
+                  {data?.currentWeek ? ` (${data.currentWeek})` : ''}
+                </span>
               </div>
               <p className="mt-0.5 text-[0.7rem] leading-snug text-[#dfd0ba]">
-                Top Weekly Rs. earner wins Rs. 100 (eSewa / Top-up) + 50% of{' '}
+                Resets every Monday (All-Time Rs. never resets). Top Weekly Rs.
+                earner wins Rs. 100 (eSewa / Top-up) + 50% of{' '}
                 <a
                   href="https://www.app.reffero.com/skyyy"
                   target="_blank"

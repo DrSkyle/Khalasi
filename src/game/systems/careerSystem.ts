@@ -57,7 +57,7 @@ export const CAREER_STAGES: readonly CareerStageDef[] = [
     order: 3,
     title: 'Driver Training',
     nepaliTitle: 'चालक प्रशिक्षण',
-    tagline: 'Take the steering wheel with an AI Khalasi and master smooth stops.',
+    tagline: 'Take the steering wheel with your conductor and master smooth stops.',
     requirementsSummary: '900 XP · 72 Reputation · Driving License OR 75 Journeys',
     minXp: 900,
     minReputation: 72,
@@ -243,7 +243,7 @@ export function setPlayerRole(
   state.career.driverUnlocked = true;
   state.selectedPassengerId = null;
   state.pendingInteractPassengerId = null;
-  return { ok: true, reason: 'Behind the wheel! AI Khalasi is managing the cabin.' };
+  return { ok: true, reason: 'Behind the wheel! Kancha Khalasi is managing the cabin.' };
 }
 
 export function getNextMilestoneHint(state: GameState): string {

@@ -79,7 +79,7 @@ export function SettlementModal({
             )}
             {settlement.khalasiWageExpense > 0 && (
               <div className="flex justify-between">
-                <span className="text-[#5e4439]">AI Khalasi Wage</span>
+                <span className="text-[#5e4439]">Conductor Share</span>
                 <span className="font-mono-num font-semibold text-[#9e352c]">
                   -Rs. {settlement.khalasiWageExpense.toLocaleString()}
                 </span>

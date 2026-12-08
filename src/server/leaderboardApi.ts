@@ -135,7 +135,18 @@ export async function handleLeaderboardApiRequest(
       const searchQ = rawQ ? rawQ.trim().toLowerCase().slice(0, 32) : '';
 
       const players = await ctx.store.listPlayers();
-      const sorted = sortLeaderboardRecords(players, category);
+      const currentWeek = getIsoWeekKey();
+      const currentMonth = getMonthKey();
+
+      // Weekly & Monthly boards automatically reset when the ISO week / month rolls over;
+      // All-Time (lifetimeNetEarnings) never resets.
+      const normalized = players.map((p) => ({
+        ...p,
+        weeklyEarnings: p.weekKey === currentWeek ? p.weeklyEarnings : 0,
+        monthlyEarnings: p.monthKey === currentMonth ? p.monthlyEarnings : 0,
+      }));
+
+      const sorted = sortLeaderboardRecords(normalized, category);
       const ranked = sorted.map((record, i) => ({ ...record, rank: i + 1 }));
 
       const playerEntry = queryPlayerId
@@ -159,6 +170,8 @@ export async function handleLeaderboardApiRequest(
       return jsonResponse({
         online: true,
         category,
+        currentWeek,
+        currentMonth,
         totalPlayers: ranked.length,
         activeNow,
         entries: filtered.slice(0, 50),

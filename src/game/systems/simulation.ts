@@ -1339,15 +1339,19 @@ export function handBackChange(
 
   // Case 1: Honest exact change (or exact fare with zero change)
   if (shortage === 0) {
+    const netKept =
+      state.career.role === 'driver'
+        ? Math.max(5, Math.round(kept * 0.6))
+        : kept;
     p.farePaid = true;
     p.fareReady = false;
     p.underpaid = false;
     p.pendingShortage = 0;
     p.mood = 'happy';
-    state.cash += kept;
-    state.lifetimeEarned += kept;
+    state.cash += netKept;
+    state.lifetimeEarned += netKept;
     state.totalFaresCollected += 1;
-    state.journeyLedger.faresEarned += kept;
+    state.journeyLedger.faresEarned += netKept;
     state.journeyLedger.passengersServed += 1;
     state.journeyLedger.honestFares += 1;
     state.honestyScore = clamp(state.honestyScore + 2, 0, 100);
@@ -1362,11 +1366,11 @@ export function handBackChange(
     grantCareerXp(state, 14);
     recordObjectiveMetric(state, 'collect_fares', 1);
     recordObjectiveMetric(state, 'honest_fares', 1);
-    recordObjectiveMetric(state, 'earn_cash', kept);
+    recordObjectiveMetric(state, 'earn_cash', netKept);
     evaluateAchievements(state);
     p.speech = pickLine(def.lines.paidHonest, state.nextSeq);
     p.speechTimer = 2.6;
-    addNotice(state, p.x, p.y - 76, `+रू ${kept}`, '#8cd994');
+    addNotice(state, p.x, p.y - 76, `+रू ${netKept}`, '#8cd994');
     addInteractionEffect(state, {
       kind: 'note_received',
       fromX: p.x,
@@ -1388,9 +1392,9 @@ export function handBackChange(
         duration: 1.05,
       });
     }
-    emitSignal(state, 'coin_clink', { earned: kept });
+    emitSignal(state, 'coin_clink', { earned: netKept });
     state.selectedPassengerId = null;
-    return { ok: true, kept, caught: false, shortage: 0, outcomeText: `Settled +Rs. ${kept}` };
+    return { ok: true, kept: netKept, caught: false, shortage: 0, outcomeText: `Settled +Rs. ${netKept}` };
   }
 
   // Case 2: Generous discount (handed back extra change!)
@@ -1524,7 +1528,10 @@ export function resolveUnderpayment(
   p.pendingShortage = 0;
 
   if (action === 'request_balance') {
-    const earned = p.trueFare;
+    const earned =
+      state.career.role === 'driver'
+        ? Math.max(5, Math.round(p.trueFare * 0.6))
+        : p.trueFare;
     state.cash += earned;
     state.lifetimeEarned += earned;
     state.totalFaresCollected += 1;

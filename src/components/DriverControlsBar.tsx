@@ -119,7 +119,7 @@ export function DriverControlsBar({
             </span>
           ) : (
             <span>
-              AI खलासी active · {state.khalasiMoving ? 'walking aisle' : 'watching cabin'}
+              कान्छा खलासी active · {state.khalasiMoving ? 'walking aisle' : 'watching cabin'}
             </span>
           )}
         </div>

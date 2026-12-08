@@ -94,12 +94,18 @@ export function stepAiKhalasi(
     return;
   }
 
+  // Wait while bus is braking/accelerating hard so Driver must drive smoothly for conductor to work
+  if (!state.atStop && Math.abs(state.busAcceleration) > 0.45) {
+    state.aiKhalasiTimer = 0.6;
+    return;
+  }
+
   const dist = Math.abs(candidate.x - state.khalasiX);
   if (dist > INTERACT_REACH - 8) {
     if (!state.khalasiMoving) {
       actions.walkToX(state, candidate.x);
     }
-    state.aiKhalasiTimer = 0.45;
+    state.aiKhalasiTimer = 0.6;
     return;
   }
 
@@ -120,5 +126,5 @@ export function stepAiKhalasi(
     actions.assistPassenger(state, candidate.id);
   }
 
-  state.aiKhalasiTimer = 1.25;
+  state.aiKhalasiTimer = 2.2;
 }

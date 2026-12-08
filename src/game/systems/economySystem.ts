@@ -53,12 +53,12 @@ export function settleCompletedJourney(
 
   // Operating expenses:
   // - Fuel scales with fuel efficiency upgrade
-  // - Khalasi wage applies when operating as Driver/Owner with AI Khalasi
+  // - Khalasi wage applies when operating as Driver/Owner with hired Khalasi
   const fuelExpense = Math.round(
     (state.ownsBus ? 115 : 65) * mods.fuelEfficiencyMultiplier
   );
   const khalasiWageExpense =
-    state.career.role === 'driver' || state.ownsBus ? 85 : 0;
+    state.career.role === 'driver' ? 130 : state.ownsBus ? 85 : 0;
   const maintenanceExpense = ledger.maintenanceExpense;
 
   const grossRouteBonus = routeCompletionBonus;

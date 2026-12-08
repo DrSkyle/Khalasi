@@ -9,6 +9,8 @@ import {
 export interface LeaderboardResponse {
   online: boolean;
   category: LeaderboardCategory;
+  currentWeek?: string;
+  currentMonth?: string;
   totalPlayers: number;
   activeNow?: number;
   entries: Array<LeaderboardPlayerRecord & { rank: number }>;
