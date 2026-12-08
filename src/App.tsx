@@ -1013,6 +1013,13 @@ export default function App() {
         ensureAudio();
         mgr.callOut();
         syncHud();
+      } else if (e.key === 't' || e.key === 'T') {
+        e.preventDefault();
+        ensureAudio();
+        if (mgr.buyChiyaBreak().ok) {
+          persistNow();
+        }
+        syncHud();
       } else if (e.key === 'e' || e.key === 'E') {
         if (keysRef.current.left || keysRef.current.right) return;
         e.preventDefault();
@@ -1059,6 +1066,7 @@ export default function App() {
     handleContinue,
     handleStartNew,
     isPortrait,
+    persistNow,
     radioOpen,
     savedCareer,
     syncHud,

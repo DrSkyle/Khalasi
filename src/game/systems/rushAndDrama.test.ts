@@ -103,13 +103,17 @@ test('Student ID card inspection: valid accept, expired/fake reject bonus, valid
   assert.equal(s.comboStreak, 0);
 });
 
-test('Voice stamina drains on call-outs, blocks when hoarse, and restores with Masala Chiya break', () => {
+test('Voice stamina drains on call-outs, NEVER auto-refills, blocks when hoarse, and restores with Chiya', () => {
   const s = createInitialState();
   startGame(s, true);
   assert.equal(s.voiceStamina, 100);
 
   callOutToStreet(s);
-  assert.equal(s.voiceStamina, 86);
+  assert.equal(s.voiceStamina, 82);
+
+  // Stepping simulation MUST NOT auto-refill voice stamina
+  for (let i = 0; i < 60; i++) stepSimulation(s, 0.05);
+  assert.equal(s.voiceStamina, 82);
 
   s.callCooldown = 0;
   s.voiceStamina = 8;
@@ -117,12 +121,38 @@ test('Voice stamina drains on call-outs, blocks when hoarse, and restores with M
   assert.equal(hoarseRes.called, false);
   assert.ok(hoarseRes.reason.toLowerCase().includes('chiya'));
 
+  // Broke emergency water sip prevents softlock
+  s.cash = 10;
+  const water = buyChiyaBreak(s);
+  assert.equal(water.ok, true);
+  assert.equal(s.voiceStamina, 35);
+
+  // Regular Masala Chiya restores 100% + 35s boost
   s.cash = 100;
   const chiya = buyChiyaBreak(s);
   assert.equal(chiya.ok, true);
   assert.equal(s.cash, 75);
   assert.equal(s.voiceStamina, 100);
   assert.equal(s.chiyaBoostTimer, 35);
+});
+
+test('Calling out pulls all waiting sidewalk commuters at once, awards hustle bonus, and speeds up onboard fares', () => {
+  const s = createInitialState();
+  startGame(s, false);
+  s.passengers[1].fareReady = false;
+  s.passengers[1].fareWaitTimer = 15;
+  // Add a second waiting commuter along the sidewalk
+  const w1 = s.curbCommuters.find((c) => c.intent === 'waiting_for_route')!;
+  const w2 = { ...w1, id: 'ped_extra', x: 860 };
+  s.curbCommuters.push(w2);
+
+  const cashBefore = s.cash;
+  const res = callOutToStreet(s);
+  assert.equal(res.called, true);
+  assert.equal(w1.intent, 'boarding');
+  assert.equal(w2.intent, 'boarding');
+  assert.equal(s.cash, cashBefore + 20);
+  assert.ok(s.passengers[1].fareWaitTimer <= 9.1);
 });
 
 test('Fast-Service Combo multiplier scales cleanly and pays bonus tips on streak >= 2', () => {

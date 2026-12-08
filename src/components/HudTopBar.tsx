@@ -63,8 +63,10 @@ export function HudTopBar({
   const comboMult = getComboMultiplier(state.comboStreak);
   const voicePct = Math.round(state.voiceStamina);
   const chiyaActive = state.chiyaBoostTimer > 0;
+  const isHoarse = voicePct < 12;
   const canBuyChiya =
-    state.cash >= 25 && (state.voiceStamina < 96 || state.chiyaBoostTimer <= 10);
+    (state.cash >= 25 && (state.voiceStamina < 96 || state.chiyaBoostTimer <= 10)) ||
+    (state.cash < 25 && isHoarse);
   const progressPct = state.atStop
     ? state.isMidRouteStop
       ? Math.round(state.segmentProgress * 100)
@@ -115,24 +117,41 @@ export function HudTopBar({
             disabled={!canBuyChiya}
             data-testid="hud-chiya-btn"
             title={
-              chiyaActive
-                ? `Masala Chiya boost active (${Math.ceil(state.chiyaBoostTimer)}s) · Voice ${voicePct}%`
-                : `Voice Stamina ${voicePct}% — Click for Masala Chiya & Samosa Break (-रू 25: 100% Voice + 35s Speed Boost)`
+              isHoarse
+                ? state.cash < 25
+                  ? 'Voice hoarse! Click or press T for free water sip'
+                  : 'Voice hoarse! Click or press T for Masala Chiya (-रू 25)'
+                : chiyaActive
+                  ? `Chiya boost (${Math.ceil(state.chiyaBoostTimer)}s) · Voice ${voicePct}% (T)`
+                  : `Voice ${voicePct}% — Click or press T for Masala Chiya (-रू 25)`
             }
             className={`flex h-8 items-center gap-1.5 rounded-lg border px-2 text-[0.65rem] font-extrabold sm:h-9 ${
-              voicePct < 25
-                ? 'cursor-pointer border-[#e85d52] bg-[#3d1919]/92 text-[#ff9f96]'
-                : chiyaActive
-                  ? 'border-[#8cd994]/80 bg-[#1f3325]/90 text-[#9ce6a4]'
-                  : canBuyChiya
-                    ? 'cursor-pointer border-[#5c4239] bg-[#241819]/88 text-[#f5e7cf] hover:border-[#f4be55]'
-                    : 'cursor-default border-[#4a3632] bg-[#241819]/75 text-[#b59e88]'
+              isHoarse
+                ? 'animate-pulse cursor-pointer border-[#ff6b61] bg-[#4d1717]/95 text-[#ffb4ad]'
+                : voicePct < 30
+                  ? 'cursor-pointer border-[#e85d52] bg-[#3d1919]/92 text-[#ff9f96]'
+                  : chiyaActive
+                    ? 'cursor-pointer border-[#8cd994]/80 bg-[#1f3325]/90 text-[#9ce6a4]'
+                    : canBuyChiya
+                      ? 'cursor-pointer border-[#5c4239] bg-[#241819]/88 text-[#f5e7cf] hover:border-[#f4be55]'
+                      : 'cursor-default border-[#4a3632] bg-[#241819]/75 text-[#b59e88]'
             }`}
           >
             <Volume2 className="h-3.5 w-3.5 shrink-0" />
             <div className="flex flex-col items-start leading-none">
-              <span className="font-mono-num text-[0.62rem]">
-                {chiyaActive ? `चिया ${Math.ceil(state.chiyaBoostTimer)}s` : `चिया -रू25`}
+              <span className="font-mono-num flex items-center gap-1 text-[0.62rem]">
+                <span>
+                  {isHoarse
+                    ? state.cash < 25
+                      ? 'पानी'
+                      : 'चिया पिउनुस्!'
+                    : chiyaActive
+                      ? `चिया ${Math.ceil(state.chiyaBoostTimer)}s`
+                      : `चिया -रू25`}
+                </span>
+                <kbd className="hidden rounded bg-black/30 px-1 text-[0.55rem] [@media(hover:hover)_and_(pointer:fine)]:inline">
+                  T
+                </kbd>
               </span>
               <span className="mt-0.5 h-1 w-10 overflow-hidden rounded-full bg-[#4a3632]">
                 <span

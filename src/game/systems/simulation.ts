@@ -1299,7 +1299,8 @@ export function callOutToStreet(
   }
 
   state.callCooldown = 3.8;
-  state.voiceStamina = Math.max(0, state.voiceStamina - 14);
+  const voiceCost = state.chiyaBoostTimer > 0 ? 14 : 18;
+  state.voiceStamina = Math.max(0, state.voiceStamina - voiceCost);
   state.khalasiActionTimer = 0.7;
   const nextStop = KATHMANDU_STOPS[state.nextStopIndex];
   const destAfter = KATHMANDU_STOPS[(state.nextStopIndex + 1) % KATHMANDU_STOPS.length];
@@ -1307,64 +1308,145 @@ export function callOutToStreet(
   state.khalasiSpeechTimer = 2.4;
   emitSignal(state, 'call_rider');
 
-  // If clicked a specific pedestrian, evaluate them; otherwise check nearby waiting pedestrians
-  const target = specificPedId
-    ? state.curbCommuters.find((c) => c.id === specificPedId)
-    : state.curbCommuters.find(
-        (c) =>
-          c.intent === 'waiting_for_route' &&
-          c.x >= 440 &&
-          c.x <= 880
-      );
-
-  if (!target) {
-    // Check if there's an off-route passerby who shrugs at your shout
-    const passer = state.curbCommuters.find(
-      (c) => c.intent === 'walking_by' && c.x >= 420 && c.x <= 860
-    );
-    if (passer) {
-      passer.speech = `${passer.offRoutePlace} जाने होइन?`;
-      passer.speechTimer = 2.4;
+  // Nudge onboard passengers who haven't pulled out their fare yet ("भाडा दिनुस् है!")
+  let nudgedFares = 0;
+  for (const p of state.passengers) {
+    if (p.state !== 'exiting' && p.state !== 'boarding' && !p.farePaid && !p.fareReady) {
+      p.fareWaitTimer = Math.max(0.4, p.fareWaitTimer - 6);
+      nudgedFares += 1;
     }
-    return { called: false, reason: 'Nobody nearby is going your route.' };
   }
 
-  if (target.intent === 'walking_by') {
-    target.speech = `होइन, म ${target.offRoutePlace} जाने हो।`;
-    target.speechTimer = 2.6;
-    target.intent = 'refused';
-    return { called: false, reason: `Going to ${target.offRoutePlace}, not your route.` };
-  }
-
-  if (target.intent !== 'waiting_for_route') {
-    return { called: false, reason: 'Already busy.' };
-  }
-
-  // Evaluate capacity, reserved-seat availability & crowd pickiness
-  const eligibility = canCommuterBoardNow(state, target);
-  if (!eligibility.eligible) {
-    target.waving = false;
-    target.lifecycle = 'WAITING';
-    if (eligibility.reason === 'no_seats_picky') {
+  // If clicked a specific pedestrian, evaluate only them; otherwise call ALL nearby waiting riders!
+  if (specificPedId) {
+    const target = state.curbCommuters.find((c) => c.id === specificPedId);
+    if (!target) {
+      return { called: false, reason: 'Nobody nearby is going your route.' };
+    }
+    if (target.intent === 'walking_by') {
+      target.speech = `होइन, म ${target.offRoutePlace} जाने हो।`;
+      target.speechTimer = 2.6;
       target.intent = 'refused';
-      target.speech = 'धेरै भीड छ, अर्कोमा जान्छु।';
-      target.speechTimer = 2.8;
-      return { called: false, reason: 'Declined because seats are full.' };
+      return { called: false, reason: `Going to ${target.offRoutePlace}, not your route.` };
     }
-    target.speech = 'भित्र ठाउँ छैन, अर्को कुर्छु।';
-    target.speechTimer = 2.6;
-    return { called: false, reason: 'No valid seat or standing space for this rider.' };
+    if (target.intent !== 'waiting_for_route') {
+      return { called: false, reason: 'Already busy.' };
+    }
+
+    const eligibility = canCommuterBoardNow(state, target);
+    if (!eligibility.eligible) {
+      target.waving = false;
+      target.lifecycle = 'WAITING';
+      if (eligibility.reason === 'no_seats_picky') {
+        target.intent = 'refused';
+        target.speech = 'धेरै भीड छ, अर्कोमा जान्छु।';
+        target.speechTimer = 2.8;
+        return { called: false, reason: 'Declined because seats are full.' };
+      }
+      target.speech = 'भित्र ठाउँ छैन, अर्को कुर्छु।';
+      target.speechTimer = 2.6;
+      return { called: false, reason: 'No valid seat or standing space for this rider.' };
+    }
+
+    const targetDestNep = KATHMANDU_STOPS[target.destinationStopIndex].nepaliName;
+    state.khalasiSpeech = `हो दाइ, ${targetDestNep} जान्छ! आउनुस्!`;
+    state.khalasiSpeechTimer = 2.2;
+    target.intent = 'boarding';
+    target.lifecycle = 'APPROACHING';
+    target.boardingDelay = 0;
+    target.walkSpeed = Math.max(target.walkSpeed, 58);
+    target.waving = false;
+    if (state.atStop && state.stopWaitRemaining < 6) {
+      state.stopWaitRemaining = 6;
+    }
+    const hustleBonus = 10;
+    state.cash += hustleBonus;
+    state.lifetimeEarned += hustleBonus;
+    state.journeyLedger.bonusEarned += hustleBonus;
+    state.driver.trust = clamp(state.driver.trust + 1, 0, 100);
+    grantCareerXp(state, 8);
+    addNotice(state, DOOR_POS.x, 310, `+रू ${hustleBonus} · यात्रु बोलाइयो!`, '#f5ca69');
+    return { called: true, reason: `${target.name} is walking over to board.` };
   }
 
-  // Real physical boarding: answer their route check and let them queue at the door!
-  const targetDestNep = KATHMANDU_STOPS[target.destinationStopIndex].nepaliName;
-  state.khalasiSpeech = `हो दाइ, ${targetDestNep} जान्छ! आउनुस्!`;
-  state.khalasiSpeechTimer = 2.2;
-  target.intent = 'boarding';
-  target.lifecycle = 'APPROACHING';
-  target.boardingDelay = 0;
-  target.waving = false;
-  return { called: true, reason: `${target.name} is walking over to board.` };
+  // Broad megaphone shout (C key / Call button): pulls ALL eligible waiting commuters on the sidewalk!
+  const waitingList = state.curbCommuters.filter(
+    (c) => c.intent === 'waiting_for_route' && c.x >= 200 && c.x <= 950
+  );
+
+  let calledCount = 0;
+  let lastCalledName = '';
+  let lastDestNep = nextStop.nepaliName;
+  let remainingSpace = cap.max - cap.total;
+
+  for (const target of waitingList) {
+    if (remainingSpace <= 0) break;
+    const eligibility = canCommuterBoardNow(state, target);
+    if (!eligibility.eligible) {
+      target.waving = false;
+      target.lifecycle = 'WAITING';
+      if (eligibility.reason === 'no_seats_picky') {
+        target.intent = 'refused';
+        target.speech = 'धेरै भीड छ, अर्कोमा जान्छु।';
+        target.speechTimer = 2.8;
+      }
+      continue;
+    }
+    target.intent = 'boarding';
+    target.lifecycle = 'APPROACHING';
+    target.boardingDelay = 0;
+    target.walkSpeed = Math.max(target.walkSpeed, 58);
+    target.waving = false;
+    calledCount += 1;
+    remainingSpace -= 1;
+    lastCalledName = target.name;
+    lastDestNep = KATHMANDU_STOPS[target.destinationStopIndex].nepaliName;
+  }
+
+  if (calledCount > 0) {
+    state.khalasiSpeech =
+      calledCount > 1
+        ? `${lastDestNep} जान्छ! सबै जना छिटो चढ्नुस्!`
+        : `हो दाइ, ${lastDestNep} जान्छ! आउनुस्!`;
+    state.khalasiSpeechTimer = 2.4;
+    if (state.atStop && state.stopWaitRemaining < 6) {
+      state.stopWaitRemaining = 6;
+    }
+    const hustleBonus = calledCount * 10;
+    state.cash += hustleBonus;
+    state.lifetimeEarned += hustleBonus;
+    state.journeyLedger.bonusEarned += hustleBonus;
+    state.driver.trust = clamp(state.driver.trust + Math.min(3, calledCount), 0, 100);
+    grantCareerXp(state, calledCount * 8);
+    addNotice(
+      state,
+      DOOR_POS.x,
+      310,
+      `+रू ${hustleBonus} · ${calledCount} यात्रु बोलाइयो!`,
+      '#f5ca69'
+    );
+    return {
+      called: true,
+      reason:
+        calledCount > 1
+          ? `${calledCount} commuters are hustling over to board!`
+          : `${lastCalledName} is walking over to board.`,
+    };
+  }
+
+  // Nobody waiting outside — check if a passerby reacts or onboard riders were nudged for fares
+  const passer = state.curbCommuters.find(
+    (c) => c.intent === 'walking_by' && c.x >= 420 && c.x <= 860
+  );
+  if (passer) {
+    passer.speech = `${passer.offRoutePlace} जाने होइन?`;
+    passer.speechTimer = 2.4;
+  } else if (nudgedFares > 0 && !state.atStop) {
+    state.khalasiSpeech = 'भाडा निकाल्नुस् है, अगाडि सर्नुस्!';
+    state.khalasiSpeechTimer = 2.2;
+    addNotice(state, state.khalasiX, KHALASI_POS.y - 72, 'भाडा छिटो तयार!', '#8cd4e8');
+  }
+  return { called: false, reason: 'Nobody nearby is going your route.' };
 }
 
 export function buyChiyaBreak(state: GameState): {
@@ -1376,17 +1458,26 @@ export function buyChiyaBreak(state: GameState): {
   }
   const cost = 25;
   if (state.cash < cost) {
+    if (state.voiceStamina < 12) {
+      // Emergency free water sip so a completely broke player never softlocks
+      state.voiceStamina = 35;
+      state.khalasiSpeech = 'चियालाई पैसा पुगेन — पानी पिएर काम चलाएँ!';
+      state.khalasiSpeechTimer = 2.4;
+      addNotice(state, state.khalasiX, KHALASI_POS.y - 76, 'पानी पिएँ · 35% आवाज', '#8cd4e8');
+      emitSignal(state, 'help_chime');
+      return { ok: true, reason: 'Free water sip restored 35% voice.' };
+    }
     state.khalasiSpeech = 'चिया खान रू २५ पनि पुगेन!';
     state.khalasiSpeechTimer = 2.2;
-    return { ok: false, reason: 'Need Rs. 25 for Masala Chiya & Samosa.' };
+    return { ok: false, reason: 'Need Rs. 25 for Masala Chiya.' };
   }
   if (state.voiceStamina >= 96 && state.chiyaBoostTimer > 10) {
-    return { ok: false, reason: 'Already refreshed with Masala Chiya!' };
+    return { ok: false, reason: 'Already refreshed!' };
   }
   state.cash -= cost;
   state.voiceStamina = 100;
   state.chiyaBoostTimer = 35;
-  state.khalasiSpeech = 'आहा! तातो मसला चिया र समोसा — आवाज खुल्यो!';
+  state.khalasiSpeech = 'आहा! तातो मसला चिया — आवाज खुल्यो!';
   state.khalasiSpeechTimer = 2.6;
   addNotice(
     state,
@@ -1396,7 +1487,7 @@ export function buyChiyaBreak(state: GameState): {
     '#f5ca69'
   );
   emitSignal(state, 'help_chime');
-  return { ok: true, reason: 'Voice restored to 100% + 35s hustle boost!' };
+  return { ok: true, reason: 'Voice restored to 100% + 35s boost!' };
 }
 
 export function resolveStudentCard(
@@ -2173,14 +2264,20 @@ function performPullOverStop(state: GameState, isMajorStop: boolean): void {
   }
 
   if (isMajorStop) {
-    // Natural street trickle: 1-2 pedestrians already on the sidewalk, rest stroll in slowly over time
-    if (state.curbCommuters.length < 2) {
-      const spawned = spawnStreetPedestrian(state, { x: 740 });
-      if (spawned && spawned.intent === 'waiting_for_route') {
+    // Authentic Kathmandu stop crowd: 2-3 commuters waiting along the sidewalk for you to shout!
+    const spots = [740, 815, 885];
+    let idx = 0;
+    while (state.curbCommuters.length < 3 && idx < spots.length) {
+      const spawned = spawnStreetPedestrian(state, {
+        forceIntent: idx < 2 ? 'waiting_for_route' : undefined,
+        x: spots[idx],
+      });
+      if (idx === 0 && spawned && spawned.intent === 'waiting_for_route') {
         const destNep = KATHMANDU_STOPS[spawned.destinationStopIndex].nepaliName;
         spawned.speech = `${destNep} जाने हो?`;
         spawned.speechTimer = 3.0;
       }
+      idx += 1;
     }
     if (dropped > 0) {
       state.driver.trust = clamp(state.driver.trust + 2, 0, 100);
@@ -2341,10 +2438,7 @@ export function stepSimulation(state: GameState, rawDt: number): void {
   if (state.chiyaBoostTimer > 0) {
     state.chiyaBoostTimer = Math.max(0, state.chiyaBoostTimer - dt);
   }
-  if (state.voiceStamina < 100) {
-    const recRate = (state.atStop ? 5.0 : 2.4) * (state.chiyaBoostTimer > 0 ? 1.8 : 1.0);
-    state.voiceStamina = Math.min(100, state.voiceStamina + recRate * dt);
-  }
+  // Voice stamina NEVER auto-refills — once your throat dries out, you must drink Chiya!
   if (state.driver.speechTimer > 0) {
     state.driver.speechTimer = Math.max(0, state.driver.speechTimer - dt);
     if (state.driver.speechTimer === 0) state.driver.speech = null;

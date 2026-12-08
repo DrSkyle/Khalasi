@@ -66,16 +66,17 @@ export function generateIndividualTraits(
   }
   const walkSpeedOnboard = Math.round(baseSpeed + (r1 - 0.5) * 16);
 
-  // Waiting behavior & autonomous boarding decision delay (4.4s..6.8s)
+  // Waiting behavior & hesitant autonomous boarding delay (9.0s..14.2s)
+  // Calling out as Khalasi (C / Call) pulls waiting riders straight to the door!
   const waitingBehavior: WaitingBehavior =
     r2 < 0.34 ? 'watchful' : r2 < 0.72 ? 'calm' : 'impatient';
   const baseDelay =
     waitingBehavior === 'impatient'
-      ? 4.4
+      ? 9.0
       : waitingBehavior === 'watchful'
-        ? 5.0
-        : 5.8;
-  const boardingDelay = Number((baseDelay + r3 * 1.2).toFixed(2));
+        ? 11.0
+        : 12.6;
+  const boardingDelay = Number((baseDelay + r3 * 1.6).toFixed(2));
 
   const boardingPatience = Math.round(
     waitingBehavior === 'impatient'
