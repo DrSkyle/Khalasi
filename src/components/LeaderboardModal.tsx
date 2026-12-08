@@ -95,9 +95,16 @@ export function LeaderboardModal({
     setLoading(false);
   }, [category, searchQuery, state]);
 
+  // Auto-sync current player's profile & bus number when opening the leaderboard
   useEffect(() => {
-    void loadBoard();
-  }, [loadBoard]);
+    let cancelled = false;
+    void syncPlayerProfile(state).then(() => {
+      if (!cancelled) void loadBoard();
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [loadBoard, state]);
 
   const handleSaveProfile = async () => {
     setSavingProfile(true);

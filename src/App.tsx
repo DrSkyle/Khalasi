@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { BusAdModal } from './components/BusAdModal';
+import { BusSetupModal } from './components/BusSetupModal';
 import { CommunityChatModal } from './components/CommunityChatModal';
 import {
   CareerGarageModal,
@@ -29,7 +30,10 @@ import {
   MicrobusRenderer,
 } from './game/renderer/busRenderer';
 import { settleCompletedJourney } from './game/systems/economySystem';
-import { submitJourneySettlement } from './game/systems/leaderboardService';
+import {
+  submitJourneySettlement,
+  syncPlayerProfile,
+} from './game/systems/leaderboardService';
 import {
   clearCareer,
   extractCareerSave,
@@ -101,6 +105,7 @@ export default function App() {
   const radioPromptShownRef = useRef(false);
   const [adOpen, setAdOpen] = useState(false);
   const [chatOpen, setChatOpen] = useState(false);
+  const [busSetupOpen, setBusSetupOpen] = useState(false);
   const [adCooldownSec, setAdCooldownSec] = useState(0);
   const [hoverCursor, setHoverCursor] = useState(false);
   const [bubble, setBubble] = useState<SpeechBubbleItem | null>(null);
@@ -114,6 +119,7 @@ export default function App() {
     titleSettingsOpen ||
     adOpen ||
     chatOpen ||
+    busSetupOpen ||
     activeSettlement !== null;
 
   useEffect(() => {
@@ -149,6 +155,9 @@ export default function App() {
     cloudSyncTimerRef.current = window.setTimeout(() => {
       cloudSyncTimerRef.current = null;
       void syncSaveToCloud(snapshot);
+      if (mgr.state.phase === 'PLAYING') {
+        void syncPlayerProfile(mgr.state);
+      }
     }, 2500);
   }, []);
 
@@ -176,21 +185,42 @@ export default function App() {
   }, []);
 
   const handleStartNew = useCallback(() => {
-    clearCareer();
-    setSavedCareer(null);
-    shownSettlementIdRef.current = null;
-    const mgr = managerRef.current!;
-    mgr.startNew(null, true);
-    setActiveSessionFlag(true);
-    ensureAudio();
-    maybeLockTouchLandscape();
-    saveCareer(mgr.state);
-    const snapshot = extractCareerSave(mgr.state);
-    setSavedCareer(snapshot);
-    void syncSaveToCloud(snapshot);
-    closeAllOverlays();
-    syncHud();
-  }, [closeAllOverlays, ensureAudio, maybeLockTouchLandscape, syncHud]);
+    setBusSetupOpen(true);
+  }, []);
+
+  const handleConfirmBusSetup = useCallback(
+    ({
+      displayName,
+      plateNumber,
+      busName,
+    }: {
+      displayName: string;
+      plateNumber: string;
+      busName: string;
+    }) => {
+      clearCareer();
+      setSavedCareer(null);
+      shownSettlementIdRef.current = null;
+      const mgr = managerRef.current!;
+      mgr.startNew(null, true);
+      const formattedBus = `बा २ ख ${plateNumber} · ${busName}`;
+      mgr.state.profile.displayName = displayName;
+      mgr.state.profile.busName = formattedBus;
+      mgr.state.customization.busName = formattedBus;
+      setActiveSessionFlag(true);
+      ensureAudio();
+      maybeLockTouchLandscape();
+      saveCareer(mgr.state);
+      const snapshot = extractCareerSave(mgr.state);
+      setSavedCareer(snapshot);
+      void syncSaveToCloud(snapshot);
+      void syncPlayerProfile(mgr.state);
+      setBusSetupOpen(false);
+      closeAllOverlays();
+      syncHud();
+    },
+    [closeAllOverlays, ensureAudio, maybeLockTouchLandscape, syncHud]
+  );
 
   const handleContinue = useCallback(() => {
     const loaded = loadCareer();
@@ -1574,6 +1604,15 @@ export default function App() {
         <CommunityChatModal
           defaultName={state.profile.displayName}
           onClose={() => setChatOpen(false)}
+        />
+      )}
+
+      {/* Register Microbus (Plate Number + Name) Modal */}
+      {busSetupOpen && (
+        <BusSetupModal
+          defaultDisplayName={state.profile.displayName}
+          onConfirm={handleConfirmBusSetup}
+          onClose={() => setBusSetupOpen(false)}
         />
       )}
 
