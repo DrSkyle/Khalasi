@@ -144,7 +144,7 @@ export class SupabaseLeaderboardStore implements LeaderboardStore {
   public constructor(options: SupabaseStoreOptions) {
     this.baseUrl = options.url.trim().replace(/\/+$/, '');
     this.serviceRoleKey = options.serviceRoleKey.trim();
-    this.fetchFn = options.fetchFn ?? fetch;
+    this.fetchFn = options.fetchFn ?? ((input, init) => fetch(input, init));
   }
 
   private headers(extra?: Record<string, string>): Record<string, string> {
