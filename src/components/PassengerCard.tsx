@@ -2,9 +2,11 @@ import { useEffect, useState } from 'react';
 import { RotateCcw, X } from 'lucide-react';
 import { KATHMANDU_STOPS } from '../game/data/routes';
 import type { Passenger } from '../game/types';
+import { formatNepali, type NepaliScript } from '../game/utils/nepaliText';
 
 interface PassengerCardProps {
   passenger: Passenger;
+  script?: NepaliScript;
   onHandBackChange: (passengerId: string, changeGiven: number) => void;
   onResolveDispute: (passengerId: string, action: 'apologize' | 'bluff') => void;
   onResolveUnderpayment: (
@@ -26,6 +28,7 @@ const RUPEE_NOTES: Array<{ value: number; bg: string; border: string; text: stri
 
 export function PassengerCard({
   passenger,
+  script = 'roman',
   onHandBackChange,
   onResolveDispute,
   onResolveUnderpayment,
@@ -39,7 +42,14 @@ export function PassengerCard({
     setChangeGiven(0);
   }, [passenger.id]);
 
+  const isRoman = script === 'roman';
+  const np = (text: string) => formatNepali(text, script);
+  const rs = isRoman ? 'Rs.' : 'रू';
   const dest = KATHMANDU_STOPS[passenger.destinationStopIndex];
+  const destLabel = isRoman ? dest.name : dest.nepaliName;
+  const paxName = np(passenger.name);
+  const roleLabel = np(passenger.roleLabel);
+
   const isUnderpaid =
     !passenger.farePaid &&
     passenger.fareReady &&
@@ -54,27 +64,27 @@ export function PassengerCard({
 
   return (
     <aside
-      aria-label={`भाडा थैली — ${passenger.name}`}
+      aria-label={`Bhada Pouch — ${paxName}`}
       data-testid="cash-pouch"
       className="pointer-events-auto fixed right-3 bottom-3 z-30 max-h-[80vh] w-[min(20rem,calc(100vw-1.5rem))] overflow-y-auto rounded-xl border-2 border-[#3c2924] bg-[#f7ecda]/98 p-3.5 text-[#261a1b] shadow-[0_8px_0_rgba(20,12,13,0.6)] sm:right-4 sm:bottom-4 sm:w-80 sm:p-4"
     >
       <div className="flex items-start justify-between gap-2">
         <div>
-          <div className="text-sm font-extrabold text-[#241618]">
-            {passenger.name}
-          </div>
+          <div className="text-sm font-extrabold text-[#241618]">{paxName}</div>
           <div className="text-xs text-[#694d42]">
-            {passenger.roleLabel} ·{' '}
+            {roleLabel} ·{' '}
             {passenger.knowsDestination
-              ? `${dest.nepaliName} (${Math.max(1, passenger.stopsRemaining)} स्टप)`
-              : 'स्टप अलमलमा'}
-            {passenger.isStudent ? ' · विद्यार्थी' : ''}
+              ? `${destLabel} (${Math.max(1, passenger.stopsRemaining)} ${isRoman ? 'stops' : 'स्टप'})`
+              : isRoman
+                ? 'Confused stop'
+                : 'स्टप अलमलमा'}
+            {passenger.isStudent ? (isRoman ? ' · Student' : ' · विद्यार्थी') : ''}
           </div>
         </div>
         <button
           type="button"
           onClick={onClose}
-          aria-label="बन्द गर्नुस्"
+          aria-label="Close"
           className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-md text-[#694d42] hover:bg-[#e8d7bd] hover:text-[#241618]"
         >
           <X className="h-4 w-4" />
@@ -82,14 +92,15 @@ export function PassengerCard({
       </div>
 
       <div className="mt-2.5 space-y-2 border-t border-[#d9c4a5] pt-2.5">
-        {/* Optional contextual help if passenger also needs guidance or seat move while paying */}
         {!passenger.knowsDestination && (
           <button
             type="button"
             onClick={() => onGuide(passenger.id)}
             className="w-full cursor-pointer rounded-lg border border-[#3c6f80] bg-[#e1f1f5] px-3 py-1.5 text-left text-xs font-bold text-[#193b47] hover:bg-[#cfe7ee]"
           >
-            बाटो बताउनुस्: “{dest.nepaliName} पुगेपछि म भनिदिन्छु।”
+            {isRoman
+              ? `Guide: "${destLabel} pugepachhi ma bhandinchhu."`
+              : `बाटो बताउनुस्: “${dest.nepaliName} पुगेपछि म भनिदिन्छु।”`}
           </button>
         )}
 
@@ -100,21 +111,33 @@ export function PassengerCard({
             className="w-full cursor-pointer rounded-lg border border-[#b07d38] bg-[#f7e7c6] px-3 py-1.5 text-left text-xs font-bold text-[#4a3010] hover:bg-[#f0dab0]"
           >
             {passenger.needsSeatHelp
-              ? `${passenger.name} को लागि सिट मिलाइदिनुस्`
-              : 'आरक्षित सिट खाली गरिदिन अनुरोध गर्नुस्'}
+              ? isRoman
+                ? `Find seat for ${paxName}`
+                : `${passenger.name} को लागि सिट मिलाइदिनुस्`
+              : isRoman
+                ? 'Ask to vacate reserved seat'
+                : 'आरक्षित सिट खाली गरिदिन अनुरोध गर्नुस्'}
           </button>
         )}
 
         {/* Fare & Tactile Nepali Cash-Pouch Interaction */}
         {passenger.farePaid ? (
           <div className="text-xs font-semibold text-[#3a6b48]">
-            भाडा मिल्यो (रू {passenger.trueFare})
-            {passenger.wantsExit ? ' · ओर्लने बेला भयो — छत ढकढक गर्नुस्!' : ''}
+            {isRoman
+              ? `Bhada paid (${rs} ${passenger.trueFare})`
+              : `भाडा मिल्यो (रू ${passenger.trueFare})`}
+            {passenger.wantsExit
+              ? isRoman
+                ? ' · Wants off — slap roof!'
+                : ' · ओर्लने बेला भयो — छत ढकढक गर्नुस्!'
+              : ''}
           </div>
         ) : passenger.pendingShortage > 0 ? (
           <div className="space-y-2">
             <div className="rounded-lg border border-[#b04b3b] bg-[#f8ddd7] px-3 py-2 text-xs font-bold text-[#6e1f14]">
-              ओए! रू {passenger.pendingShortage} कम भयो नि! ठिक फिर्ता दिनुस्!
+              {isRoman
+                ? `Oi! ${rs} ${passenger.pendingShortage} kam bhayo ni! Thik firta dinus!`
+                : `ओए! रू ${passenger.pendingShortage} कम भयो नि! ठिक फिर्ता दिनुस्!`}
             </div>
             <div className="grid grid-cols-2 gap-2">
               <button
@@ -122,14 +145,16 @@ export function PassengerCard({
                 onClick={() => onResolveDispute(passenger.id, 'apologize')}
                 className="cursor-pointer rounded-lg border-2 border-[#366643] bg-[#d9edd8] px-2.5 py-2 text-xs font-extrabold text-[#1a3d24] hover:bg-[#c8e4c7]"
               >
-                माफ गर्नुस् · रू {passenger.pendingShortage} फिर्ता
+                {isRoman
+                  ? `Sorry · Give ${rs} ${passenger.pendingShortage}`
+                  : `माफ गर्नुस् · रू ${passenger.pendingShortage} फिर्ता`}
               </button>
               <button
                 type="button"
                 onClick={() => onResolveDispute(passenger.id, 'bluff')}
                 className="cursor-pointer rounded-lg border-2 border-[#994c38] bg-[#f5ddd5] px-2.5 py-2 text-xs font-extrabold text-[#6b2416] hover:bg-[#edd0c5]"
               >
-                बहस: “भाडा बढ्यो!”
+                {isRoman ? 'Bluff: "Bhada badhyo!"' : 'बहस: “भाडा बढ्यो!”'}
               </button>
             </div>
           </div>
@@ -137,26 +162,28 @@ export function PassengerCard({
           <div className="space-y-2.5">
             <div className="flex items-center justify-between rounded-lg bg-[#f4dfd6] px-3 py-2 text-xs">
               <span>
-                दिएको{' '}
+                {isRoman ? 'Gave' : 'दिएको'}{' '}
                 <strong className="font-mono-num text-[#6e1f14]">
-                  रू {passenger.tenderedNote}
+                  {rs} {passenger.tenderedNote}
                 </strong>
               </span>
               <span>
-                भाडा{' '}
+                {isRoman ? 'Bhada' : 'भाडा'}{' '}
                 <strong className="font-mono-num text-[#241618]">
-                  रू {passenger.trueFare}
+                  {rs} {passenger.trueFare}
                 </strong>
               </span>
               <span className="font-bold text-[#993622]">
-                कम{' '}
+                {isRoman ? 'Short' : 'कम'}{' '}
                 <strong className="font-mono-num">
-                  रू {underpayShortage}
+                  {rs} {underpayShortage}
                 </strong>
               </span>
             </div>
             <div className="text-[11px] font-semibold text-[#6e3a28]">
-              भाडा कम पुग्यो — बाँकी पैसा माग्ने कि छोडिदिने?
+              {isRoman
+                ? 'Bhada kam pugyo — baki magne ki chhodidine?'
+                : 'भाडा कम पुग्यो — बाँकी पैसा माग्ने कि छोडिदिने?'}
             </div>
             <div className="grid grid-cols-2 gap-2">
               <button
@@ -166,14 +193,16 @@ export function PassengerCard({
                 }
                 className="cursor-pointer rounded-lg border-2 border-[#366643] bg-[#d9edd8] px-2.5 py-2 text-xs font-extrabold text-[#1a3d24] hover:bg-[#c8e4c7]"
               >
-                बाँकी रू {underpayShortage} माग्नुस्
+                {isRoman
+                  ? `Ask ${rs} ${underpayShortage} baki`
+                  : `बाँकी रू ${underpayShortage} माग्नुस्`}
               </button>
               <button
                 type="button"
                 onClick={() => onResolveUnderpayment(passenger.id, 'forgive')}
                 className="cursor-pointer rounded-lg border-2 border-[#3b7080] bg-[#d9edf2] px-2.5 py-2 text-xs font-extrabold text-[#173c47] hover:bg-[#c8e4eb]"
               >
-                ठिकै छ, छोडिदिनुस्
+                {isRoman ? 'Thikai chha, chhodinus' : 'ठिकै छ, छोडिदिनुस्'}
               </button>
             </div>
           </div>
@@ -181,21 +210,21 @@ export function PassengerCard({
           <div className="space-y-2.5">
             <div className="flex items-center justify-between rounded-lg bg-[#ecdec6] px-3 py-2 text-xs">
               <span>
-                दिएको{' '}
+                {isRoman ? 'Gave' : 'दिएको'}{' '}
                 <strong className="font-mono-num text-[#241618]">
-                  रू {passenger.tenderedNote}
+                  {rs} {passenger.tenderedNote}
                 </strong>
               </span>
               <span>
-                भाडा{' '}
+                {isRoman ? 'Bhada' : 'भाडा'}{' '}
                 <strong className="font-mono-num text-[#241618]">
-                  रू {passenger.trueFare}
+                  {rs} {passenger.trueFare}
                 </strong>
               </span>
               <span className="text-[#594136]">
-                फिर्ता{' '}
+                {isRoman ? 'Firta' : 'फिर्ता'}{' '}
                 <strong className="font-mono-num text-[#241618]">
-                  रू {trueChange}
+                  {rs} {trueChange}
                 </strong>
               </span>
             </div>
@@ -203,7 +232,7 @@ export function PassengerCard({
             {/* Tactile Nepali Rupee Pouch Stacker */}
             <div>
               <div className="mb-1.5 flex items-center justify-between text-[11px] font-bold text-[#5e4438]">
-                <span>थैलीबाट फिर्ता गन्नुस्</span>
+                <span>{isRoman ? 'Count change' : 'थैलीबाट फिर्ता गन्नुस्'}</span>
                 <div className="flex items-center gap-1.5">
                   {trueChange > 0 && (
                     <button
@@ -211,17 +240,17 @@ export function PassengerCard({
                       onClick={() => setChangeGiven(trueChange)}
                       className="cursor-pointer rounded bg-[#e2d3ba] px-1.5 py-0.5 text-[10px] font-bold text-[#33221d] hover:bg-[#d6c2a3]"
                     >
-                      ठिक ({trueChange})
+                      {isRoman ? `Exact (${trueChange})` : `ठिक (${trueChange})`}
                     </button>
                   )}
                   <button
                     type="button"
                     onClick={() => setChangeGiven(0)}
-                    aria-label="मेटाउनुस्"
+                    aria-label="Reset"
                     className="flex cursor-pointer items-center gap-0.5 rounded bg-[#e2d3ba] px-1.5 py-0.5 text-[10px] font-bold text-[#33221d] hover:bg-[#d6c2a3]"
                   >
                     <RotateCcw className="h-2.5 w-2.5" />
-                    मेटाउनुस्
+                    {isRoman ? 'Clear' : 'मेटाउनुस्'}
                   </button>
                 </div>
               </div>
@@ -244,17 +273,23 @@ export function PassengerCard({
             {/* Live pouch preview & Hand Back commit */}
             <div className="flex items-center justify-between text-[11px] font-bold">
               <span className="font-mono-num text-[#241618]">
-                हातमा: रू {changeGiven}
+                {isRoman ? `In hand: ${rs} ${changeGiven}` : `हातमा: रू ${changeGiven}`}
               </span>
               {shortage === 0 ? (
-                <span className="text-[#2b6339]">ठिक · इमान्दार</span>
+                <span className="text-[#2b6339]">
+                  {isRoman ? 'Thik · Honest' : 'ठिक · इमान्दार'}
+                </span>
               ) : shortage > 0 ? (
                 <span className="text-[#993622]">
-                  रू {shortage} कम फिर्ता (जोखिम)
+                  {isRoman
+                    ? `${rs} ${shortage} short (Risk)`
+                    : `रू ${shortage} कम फिर्ता (जोखिम)`}
                 </span>
               ) : (
                 <span className="text-[#275e6e]">
-                  रू {Math.abs(shortage)} मायाको छुट
+                  {isRoman
+                    ? `${rs} ${Math.abs(shortage)} kind discount`
+                    : `रू ${Math.abs(shortage)} मायाको छुट`}
                 </span>
               )}
             </div>
@@ -272,8 +307,12 @@ export function PassengerCard({
               }`}
             >
               {trueChange === 0 && changeGiven === 0
-                ? `ठिक भाडा लिनुस् (रू ${passenger.trueFare})`
-                : `रू ${changeGiven} फिर्ता दिनुस्`}
+                ? isRoman
+                  ? `Take exact bhada (${rs} ${passenger.trueFare})`
+                  : `ठिक भाडा लिनुस् (रू ${passenger.trueFare})`
+                : isRoman
+                  ? `Give ${rs} ${changeGiven} firta`
+                  : `रू ${changeGiven} फिर्ता दिनुस्`}
             </button>
           </div>
         )}

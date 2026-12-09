@@ -136,6 +136,7 @@ export const DEFAULT_SETTINGS: GameSettings = {
   sfxVolume: 0.85,
   radioVolume: 0.55,
   reducedMotion: false,
+  nepaliScript: 'roman',
 };
 
 const OFF_ROUTE_PLACES = ['पाटन', 'लगनखेल', 'चाबहिल', 'स्वयम्भू', 'गोंगबु'];

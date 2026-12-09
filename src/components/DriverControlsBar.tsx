@@ -1,5 +1,6 @@
 import { ArrowLeft, ArrowRight, DoorOpen, Gauge, Hand, Megaphone, Volume2 } from 'lucide-react';
 import type { GameState } from '../game/types';
+import { formatNepali } from '../game/utils/nepaliText';
 
 interface DriverControlsBarProps {
   state: GameState;
@@ -28,6 +29,8 @@ export function DriverControlsBar({
   onKhalasiSlapRoof,
 }: DriverControlsBarProps) {
   const isDriver = state.career.role === 'driver';
+  const script = state.settings.nepaliScript ?? 'roman';
+  const thakThak = formatNepali('ठक-ठक', script);
   const speedKmh = Math.round(state.busSpeed * 42);
   const doorIsOpen = state.doorOpen > 0.5;
 
@@ -92,7 +95,7 @@ export function DriverControlsBar({
               onClick={onKhalasiSlapRoof}
               className="flex h-14 touch-none items-center gap-1 rounded-xl border-2 border-[#5c4239] bg-[#9e352c] px-4 text-sm font-extrabold text-[#fff4e6] shadow-lg active:scale-95 sm:h-16 sm:px-5"
             >
-              <span>ठक-ठक</span>
+              <span>{thakThak}</span>
             </button>
           </div>
         </div>
@@ -161,8 +164,8 @@ export function DriverControlsBar({
                 {isTrafficCheck
                   ? 'Close Door!'
                   : state.atStop
-                    ? 'ठक-ठक (Go)'
-                    : 'ठक-ठक (Stop)'}
+                    ? `${thakThak} (Go)`
+                    : `${thakThak} (Stop)`}
               </span>
             </button>
           </div>
@@ -198,7 +201,7 @@ export function DriverControlsBar({
             </span>
           ) : (
             <span>
-              कान्छा खलासी active · {state.khalasiMoving ? 'walking aisle' : 'watching cabin'}
+              {formatNepali('कान्छा खलासी', script)} active · {state.khalasiMoving ? 'walking aisle' : 'watching cabin'}
             </span>
           )}
         </div>

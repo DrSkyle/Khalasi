@@ -16,6 +16,7 @@ import { KATHMANDU_STOPS } from '../game/data/routes';
 import { getCareerStageDef } from '../game/systems/careerSystem';
 import { getComboMultiplier } from '../game/systems/simulation';
 import type { GameState, TimeOfDay } from '../game/types';
+import { formatNepali } from '../game/utils/nepaliText';
 
 interface HudTopBarProps {
   state: GameState;
@@ -60,6 +61,8 @@ export function HudTopBar({
   const currentStop = KATHMANDU_STOPS[state.currentStopIndex];
   const nextStop = KATHMANDU_STOPS[state.nextStopIndex];
   const stageDef = getCareerStageDef(state.career.stage);
+  const script = state.settings.nepaliScript ?? 'roman';
+  const np = (s: string) => formatNepali(s, script);
   const comboMult = getComboMultiplier(state.comboStreak);
   const voicePct = Math.round(state.voiceStamina);
   const chiyaActive = state.chiyaBoostTimer > 0;
@@ -89,13 +92,13 @@ export function HudTopBar({
           data-testid="hud-cash"
         >
           <span className="font-mono-num whitespace-nowrap text-sm font-extrabold text-[#f5ca69] sm:text-base">
-            रू {state.cash.toLocaleString()}
+            {script === 'roman' ? 'Rs.' : 'रू'} {state.cash.toLocaleString()}
           </span>
           <span
             className="hidden whitespace-nowrap text-[0.7rem] font-semibold text-[#dfd0ba] lg:inline"
             aria-label="Career rank"
           >
-            {state.career.role === 'driver' ? 'चालक मोड' : stageDef.nepaliTitle}
+            {np(state.career.role === 'driver' ? 'चालक मोड' : stageDef.nepaliTitle)}
           </span>
         </div>
 
@@ -143,11 +146,11 @@ export function HudTopBar({
                 <span>
                   {isHoarse
                     ? state.cash < 25
-                      ? 'पानी'
-                      : 'चिया पिउनुस्!'
+                      ? np('पानी')
+                      : np('चिया पिउनुस्!')
                     : chiyaActive
-                      ? `चिया ${Math.ceil(state.chiyaBoostTimer)}s`
-                      : `चिया -रू25`}
+                      ? `${np('चिया')} ${Math.ceil(state.chiyaBoostTimer)}s`
+                      : `${np('चिया')} ${script === 'roman' ? '-Rs.25' : '-रू25'}`}
                 </span>
                 <kbd className="hidden rounded bg-black/30 px-1 text-[0.55rem] [@media(hover:hover)_and_(pointer:fine)]:inline">
                   T
@@ -174,12 +177,14 @@ export function HudTopBar({
       <div className="pointer-events-none flex min-w-0 max-w-[20rem] flex-1 flex-col items-center gap-1 rounded-lg border border-[#523b34]/65 bg-[#241819]/84 px-2.5 py-1.5 text-[#f6ead4] sm:min-w-[12rem] sm:px-3">
         <div className="flex w-full items-center justify-between gap-1.5 text-[0.7rem] font-semibold sm:text-xs">
           <span className="truncate">
-            {state.atStop && state.isMidRouteStop
-              ? 'बाटोमा रोकियो'
-              : currentStop.nepaliName}
+            {np(
+              state.atStop && state.isMidRouteStop
+                ? 'बाटोमा रोकियो'
+                : currentStop.nepaliName
+            )}
           </span>
           <span className="shrink-0 text-[#f2c46d]">
-            → {nextStop.nepaliName}
+            → {np(nextStop.nepaliName)}
           </span>
           <span className="hidden shrink-0 items-center gap-1 text-[0.65rem] text-[#cbb79e] sm:inline-flex">
             {state.weather === 'rain' ? (
@@ -189,7 +194,7 @@ export function HudTopBar({
             ) : (
               <Sun className="h-3 w-3 text-[#f5ca69]" />
             )}
-            <span>{TIME_OF_DAY_NE[state.timeOfDay]}</span>
+            <span>{np(TIME_OF_DAY_NE[state.timeOfDay])}</span>
           </span>
         </div>
         <div className="h-1 w-full overflow-hidden rounded-full bg-[#4a3632]">
@@ -220,7 +225,11 @@ export function HudTopBar({
         >
           <Megaphone className="h-3.5 w-3.5" />
           <span className="hidden sm:inline">
-            {adCooldownSec > 0 ? `${adCooldownSec}s` : '+रू60'}
+            {adCooldownSec > 0
+              ? `${adCooldownSec}s`
+              : script === 'roman'
+                ? '+Rs.60'
+                : '+रू60'}
           </span>
         </button>
 

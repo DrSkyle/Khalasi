@@ -60,6 +60,7 @@ import {
   spawnTrafficVehicle,
 } from './game/systems/trafficSystem';
 import type { GameSettings, JourneySettlement } from './game/types';
+import { formatNepali } from './game/utils/nepaliText';
 
 interface SpeechBubbleItem {
   id: string;
@@ -1166,6 +1167,7 @@ export default function App() {
           setHudVersion((v) => v + 1);
 
           let nextBubble: SpeechBubbleItem | null = null;
+          const script = s.settings.nepaliScript ?? 'roman';
           const makeBubble = (
             id: string,
             speaker: string,
@@ -1176,8 +1178,8 @@ export default function App() {
             const pt = rendererRef.current.worldToLogical(s, wx, wy);
             return {
               id,
-              speaker,
-              text,
+              speaker: formatNepali(speaker, script),
+              text: formatNepali(text, script),
               leftPct: Math.max(16, Math.min(84, (pt.lx / LOGICAL_W) * 100)),
               topPct: Math.max(16, Math.min(54, (pt.ly / LOGICAL_H) * 100)),
             };
@@ -1292,6 +1294,7 @@ export default function App() {
           state.dynamicEvents.active && (
             <EventBanner
               event={state.dynamicEvents.active}
+              script={state.settings.nepaliScript ?? 'roman'}
               onResolve={(choice) => {
                 ensureAudio();
                 manager.resolveEvent(choice);
@@ -1326,6 +1329,10 @@ export default function App() {
         {state.phase === 'TITLE' && (
           <TitleScreen
             saved={savedCareer}
+            nepaliScript={state.settings.nepaliScript ?? 'roman'}
+            onToggleScript={(nepaliScript) =>
+              handleUpdateSettings({ nepaliScript })
+            }
             onStartNew={handleStartNew}
             onContinue={handleContinue}
             onOpenCareer={() => {
@@ -1515,6 +1522,7 @@ export default function App() {
         needsStudentCardCheck(selectedPassenger) && (
           <StudentCardModal
             passenger={selectedPassenger}
+            script={state.settings.nepaliScript ?? 'roman'}
             onResolve={handleResolveStudentCard}
             onClose={() => {
               manager.cancelInteraction();
@@ -1532,6 +1540,7 @@ export default function App() {
         needsCashPouch(selectedPassenger) && (
           <PassengerCard
             passenger={selectedPassenger}
+            script={state.settings.nepaliScript ?? 'roman'}
             onHandBackChange={handleHandBackChange}
             onResolveDispute={handleResolveDispute}
             onResolveUnderpayment={handleResolveUnderpayment}

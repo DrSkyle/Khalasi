@@ -230,6 +230,33 @@ export function PauseModal({
         </p>
 
         <div className="mt-4 space-y-3 rounded-lg border border-[#c7a983] bg-[#ebd8ba] p-3.5 text-sm">
+          <div className="flex items-center justify-between gap-3 font-semibold">
+            <span>Nepali Script</span>
+            <div className="flex overflow-hidden rounded-md border border-[#8c705c] bg-[#fdf5e6] text-xs font-extrabold">
+              <button
+                type="button"
+                onClick={() => onUpdateSettings({ nepaliScript: 'roman' })}
+                className={`cursor-pointer px-2.5 py-1 ${
+                  (settings.nepaliScript ?? 'roman') === 'roman'
+                    ? 'bg-[#2a1d1e] text-[#f5ca69]'
+                    : 'text-[#5e4439] hover:bg-[#efe1ca]'
+                }`}
+              >
+                Roman
+              </button>
+              <button
+                type="button"
+                onClick={() => onUpdateSettings({ nepaliScript: 'devanagari' })}
+                className={`cursor-pointer px-2.5 py-1 ${
+                  settings.nepaliScript === 'devanagari'
+                    ? 'bg-[#2a1d1e] text-[#f5ca69]'
+                    : 'text-[#5e4439] hover:bg-[#efe1ca]'
+                }`}
+              >
+                नेपाली
+              </button>
+            </div>
+          </div>
           <label className="flex items-center justify-between gap-3 font-semibold">
             <span>Master Volume</span>
             <input

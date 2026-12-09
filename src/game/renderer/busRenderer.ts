@@ -13,6 +13,7 @@ import {
 } from '../data/routes';
 import { getPaintDef } from '../systems/garageSystem';
 import { getNearestReachablePassenger } from '../systems/simulation';
+import { formatNepali } from '../utils/nepaliText';
 import type {
   BusSlot,
   CurbCommuter,
@@ -2568,9 +2569,10 @@ export class MicrobusRenderer {
         ctx.restore();
 
         // Crisp subtle value tag rising above the handoff
+        const label = formatNepali(fx.label, state.settings.nepaliScript ?? 'roman');
         ctx.font = '800 11px Plus Jakarta Sans, sans-serif';
         ctx.textAlign = 'center';
-        const tw = Math.max(46, ctx.measureText(fx.label).width + 12);
+        const tw = Math.max(46, ctx.measureText(label).width + 12);
         roundRectPath(ctx, x - tw / 2, y - 26, tw, 17, 6);
         ctx.fillStyle =
           fx.kind === 'note_received'
@@ -2578,7 +2580,7 @@ export class MicrobusRenderer {
             : 'rgba(138, 84, 34, 0.92)';
         ctx.fill();
         ctx.fillStyle = '#fff8e8';
-        ctx.fillText(fx.label, x, y - 14);
+        ctx.fillText(label, x, y - 14);
         ctx.textAlign = 'left';
       } else if (fx.kind === 'help_thanks') {
         const floatY = fx.fromY - t * 24;
@@ -2589,25 +2591,27 @@ export class MicrobusRenderer {
         ctx.arc(fx.fromX, floatY, 8 + t * 8, 0, Math.PI * 2);
         ctx.stroke();
 
+        const label = formatNepali(fx.label, state.settings.nepaliScript ?? 'roman');
         ctx.font = '800 10.5px Plus Jakarta Sans, sans-serif';
         ctx.textAlign = 'center';
-        const tw = Math.max(54, ctx.measureText(fx.label).width + 14);
+        const tw = Math.max(54, ctx.measureText(label).width + 14);
         roundRectPath(ctx, fx.fromX - tw / 2, floatY - 22, tw, 17, 6);
         ctx.fillStyle = 'rgba(42, 92, 102, 0.92)';
         ctx.fill();
         ctx.fillStyle = '#fdf4de';
-        ctx.fillText(fx.label, fx.fromX, floatY - 10);
+        ctx.fillText(label, fx.fromX, floatY - 10);
         ctx.textAlign = 'left';
       } else if (fx.kind === 'dispute') {
         const floatY = fx.fromY - t * 18;
+        const label = formatNepali(fx.label, state.settings.nepaliScript ?? 'roman');
         ctx.font = '800 10.5px Plus Jakarta Sans, sans-serif';
         ctx.textAlign = 'center';
-        const tw = Math.max(50, ctx.measureText(fx.label).width + 14);
+        const tw = Math.max(50, ctx.measureText(label).width + 14);
         roundRectPath(ctx, fx.fromX - tw / 2, floatY - 20, tw, 17, 6);
         ctx.fillStyle = 'rgba(150, 44, 34, 0.94)';
         ctx.fill();
         ctx.fillStyle = '#fff2eb';
-        ctx.fillText(fx.label, fx.fromX, floatY - 8);
+        ctx.fillText(label, fx.fromX, floatY - 8);
         ctx.textAlign = 'left';
       }
 
@@ -2734,17 +2738,19 @@ export class MicrobusRenderer {
   }
 
   private drawNotices(ctx: CanvasRenderingContext2D, state: GameState): void {
+    const script = state.settings.nepaliScript ?? 'roman';
     for (const n of state.notices) {
       const alpha = Math.min(1, (n.life / n.maxLife) * 1.4);
+      const label = formatNepali(n.text, script);
       ctx.save();
       ctx.globalAlpha = alpha;
       ctx.font = '700 15px Plus Jakarta Sans, sans-serif';
       ctx.textAlign = 'center';
       ctx.lineWidth = 4;
       ctx.strokeStyle = '#241618';
-      ctx.strokeText(n.text, n.x, n.y);
+      ctx.strokeText(label, n.x, n.y);
       ctx.fillStyle = n.color;
-      ctx.fillText(n.text, n.x, n.y);
+      ctx.fillText(label, n.x, n.y);
       ctx.restore();
     }
   }

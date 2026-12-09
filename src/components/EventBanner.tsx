@@ -1,12 +1,18 @@
 import { AlertTriangle, MapPin, Megaphone } from 'lucide-react';
 import type { ActiveDynamicEvent } from '../game/types';
+import { formatNepali, type NepaliScript } from '../game/utils/nepaliText';
 
 interface EventBannerProps {
   event: ActiveDynamicEvent;
+  script?: NepaliScript;
   onResolve: (choice: 'primary' | 'secondary') => void;
 }
 
-export function EventBanner({ event, onResolve }: EventBannerProps) {
+export function EventBanner({
+  event,
+  script = 'roman',
+  onResolve,
+}: EventBannerProps) {
   const pct = Math.max(
     0,
     Math.min(100, Math.round((event.timeRemaining / Math.max(1, event.maxDuration)) * 100))
@@ -41,7 +47,7 @@ export function EventBanner({ event, onResolve }: EventBannerProps) {
           ) : (
             <MapPin className="h-3.5 w-3.5 shrink-0" />
           )}
-          <span>{event.titleNepali}</span>
+          <span>{formatNepali(event.titleNepali, script)}</span>
           {isUrgent && (
             <span className="rounded bg-[#e85d52]/25 px-1.5 py-0.5 text-[0.6rem] font-black tracking-wider text-[#ffb4ad] uppercase">
               URGENT
@@ -57,7 +63,9 @@ export function EventBanner({ event, onResolve }: EventBannerProps) {
         </span>
       </div>
 
-      <p className="mt-1 text-xs leading-snug text-[#eee0c9]">{event.summary}</p>
+      <p className="mt-1 text-xs leading-snug text-[#eee0c9]">
+        {formatNepali(event.summary, script)}
+      </p>
 
       {shoutTarget > 0 && (
         <div className="mt-2 flex items-center gap-1.5">

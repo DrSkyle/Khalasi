@@ -330,6 +330,7 @@ export interface GameSettings {
   sfxVolume: number;
   radioVolume: number;
   reducedMotion: boolean;
+  nepaliScript?: 'roman' | 'devanagari';
 }
 
 export type GameSignalType =

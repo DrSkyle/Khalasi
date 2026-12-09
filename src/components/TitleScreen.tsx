@@ -2,9 +2,12 @@ import { Award, Cat, ClipboardList, MessageSquare, Settings, Trophy } from 'luci
 import { NEPALI_MONTHS } from '../game/data/routes';
 import { getCareerStageDef } from '../game/systems/careerSystem';
 import type { SavedCareer } from '../game/systems/save';
+import { formatNepali, type NepaliScript } from '../game/utils/nepaliText';
 
 interface TitleScreenProps {
   saved: SavedCareer | null;
+  nepaliScript: NepaliScript;
+  onToggleScript: (script: NepaliScript) => void;
   onStartNew: () => void;
   onContinue: () => void;
   onOpenCareer: () => void;
@@ -16,6 +19,8 @@ interface TitleScreenProps {
 
 export function TitleScreen({
   saved,
+  nepaliScript,
+  onToggleScript,
   onStartNew,
   onContinue,
   onOpenCareer,
@@ -27,9 +32,10 @@ export function TitleScreen({
   const monthLabel = saved
     ? NEPALI_MONTHS[(saved.month - 1) % NEPALI_MONTHS.length]
     : NEPALI_MONTHS[0];
-  const stageLabel = saved?.career?.stage
+  const rawStage = saved?.career?.stage
     ? getCareerStageDef(saved.career.stage).nepaliTitle
     : 'नयाँ खलासी';
+  const stageLabel = formatNepali(rawStage, nepaliScript);
 
   return (
     <div
@@ -37,8 +43,34 @@ export function TitleScreen({
       aria-label="Title screen"
     >
       <div className="warm-scroll pointer-events-auto max-h-full max-w-[23rem] overflow-y-auto rounded-xl border-2 border-[#3c2924] bg-[#24191b]/94 p-4 text-[#f6ead4] shadow-[0_8px_0_rgba(16,10,12,0.7)] sm:p-5">
-        <div className="text-[0.7rem] font-semibold tracking-[0.16em] text-[#f2be5c] uppercase">
-          कलंकी · बल्खु · टेकु · रत्नपार्क · कोटेश्वर
+        <div className="flex items-center justify-between gap-2">
+          <div className="text-[0.68rem] font-semibold tracking-[0.12em] text-[#f2be5c] uppercase">
+            {formatNepali('कलंकी · बल्खु · टेकु · रत्नपार्क · कोटेश्वर', nepaliScript)}
+          </div>
+          <div className="flex shrink-0 overflow-hidden rounded border border-[#5c4239] bg-[#1a1214] text-[0.62rem] font-extrabold">
+            <button
+              type="button"
+              onClick={() => onToggleScript('roman')}
+              className={`cursor-pointer px-1.5 py-0.5 ${
+                nepaliScript === 'roman'
+                  ? 'bg-[#f4be55] text-[#231618]'
+                  : 'text-[#cbb79e] hover:text-white'
+              }`}
+            >
+              Roman
+            </button>
+            <button
+              type="button"
+              onClick={() => onToggleScript('devanagari')}
+              className={`cursor-pointer px-1.5 py-0.5 ${
+                nepaliScript === 'devanagari'
+                  ? 'bg-[#f4be55] text-[#231618]'
+                  : 'text-[#cbb79e] hover:text-white'
+              }`}
+            >
+              नेपाली
+            </button>
+          </div>
         </div>
 
         <h1 className="font-pixel mt-1 text-3xl leading-none text-[#fff5e2] sm:text-4xl">

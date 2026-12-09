@@ -20,6 +20,7 @@ import {
   type LeaderboardPlayerRecord,
 } from '../game/systems/leaderboardValidator';
 import type { GameState } from '../game/types';
+import { formatNepali } from '../game/utils/nepaliText';
 
 interface LeaderboardModalProps {
   state: GameState;
@@ -34,7 +35,7 @@ const CATEGORIES: ReadonlyArray<{
 }> = [
   {
     id: 'weekly_earnings',
-    label: 'Weekly Rs. (Prize)',
+    label: 'Weekly Rs.',
     format: (v) => `Rs. ${v.toLocaleString()}`,
   },
   {
@@ -110,6 +111,9 @@ export function LeaderboardModal({
     };
   }, [loadBoard, state]);
 
+  const script = state.settings.nepaliScript ?? 'roman';
+  const np = (s: string) => formatNepali(s, script);
+
   const activeCategoryDef =
     CATEGORIES.find((c) => c.id === category) ?? CATEGORIES[0];
 
@@ -126,7 +130,7 @@ export function LeaderboardModal({
         <div className="flex items-center justify-between border-b-2 border-[#3c2924] bg-[#2a1d1e] px-5 py-4 text-[#f6ead4]">
           <div>
             <div className="flex items-center gap-2 text-xs font-semibold text-[#f4be55]">
-              <span>काठमाडौं यातायात वरीयता</span>
+              <span>{np('काठमाडौं यातायात वरीयता')}</span>
               {data && (
                 <span
                   className={`inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[10px] font-bold ${
@@ -216,41 +220,28 @@ export function LeaderboardModal({
             </div>
           </div>
 
-          {/* Weekly Prize Pool + Community Pool Banner */}
+          {/* Weekly Reset + Community Banner */}
           <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#d6aa5c] bg-[#2a1d1e] px-3.5 py-2.5 text-[#f6ead4]">
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-1.5 text-xs font-extrabold text-[#f5ca69]">
                 <Trophy className="h-3.5 w-3.5 shrink-0" />
                 <span>
-                  Weekly #1 Prize: Rs. 100 + Community Pool
-                  {data?.currentWeek ? ` (${data.currentWeek})` : ''}
+                  Weekly Standings
+                  {data?.currentWeek ? ` · ${data.currentWeek}` : ''}
                 </span>
               </div>
               <p className="mt-0.5 text-[0.7rem] leading-snug text-[#dfd0ba]">
-                Resets every Monday (All-Time never resets). #1 wins Rs. 100
-                (eSewa / Top-up) + 50% of{' '}
+                Weekly resets every Monday · All-Time never resets. Hang out,
+                flex your bus plate &amp; suggest features in{' '}
                 <a
-                  href="https://www.app.reffero.com/skyyy"
+                  href="https://discord.gg/CwxjycqEXP"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="font-bold text-[#f5ca69] underline hover:text-[#ffe08a]"
+                  className="font-bold text-[#9aa5ff] underline hover:text-white"
                 >
-                  Chiya with Dev
-                </a>{' '}
-                tips.{' '}
-                <strong className="text-[#fff5e2]">
-                  Claim in{' '}
-                  <a
-                    href="https://discord.gg/CwxjycqEXP"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="font-bold text-[#9aa5ff] underline hover:text-white"
-                  >
-                    Discord
-                  </a>{' '}
-                  within 24 hours
-                </strong>{' '}
-                with your bus plate.
+                  Discord
+                </a>
+                .
               </p>
             </div>
           </div>
@@ -336,13 +327,13 @@ export function LeaderboardModal({
                             {entry.displayName} {isMe && '(You)'}
                           </div>
                           <div className="truncate text-[11px] text-[#694635]">
-                            {entry.busName} · {getCareerStageDef(entry.careerStage).nepaliTitle}
+                            {np(entry.busName)} · {np(getCareerStageDef(entry.careerStage).nepaliTitle)}
                           </div>
                         </div>
                       </div>
 
                       <div className="font-mono-num shrink-0 text-right text-xs font-extrabold text-[#241618]">
-                        {activeCategoryDef.format(metricVal, entry)}
+                        {np(activeCategoryDef.format(metricVal, entry))}
                       </div>
                     </button>
                   );

@@ -1,9 +1,11 @@
 import { CheckCircle2, IdCard, ShieldAlert, X } from 'lucide-react';
 import { CURRENT_BS_YEAR } from '../game/systems/studentCardSystem';
 import type { Passenger } from '../game/types';
+import { formatNepali, type NepaliScript } from '../game/utils/nepaliText';
 
 interface StudentCardModalProps {
   passenger: Passenger;
+  script?: NepaliScript;
   onResolve: (
     passengerId: string,
     decision: 'accept_discount' | 'reject_full'
@@ -13,6 +15,7 @@ interface StudentCardModalProps {
 
 export function StudentCardModal({
   passenger,
+  script = 'roman',
   onResolve,
   onClose,
 }: StudentCardModalProps) {
@@ -20,6 +23,7 @@ export function StudentCardModal({
   if (!card) return null;
 
   const isPhotocopy = card.issueReason === 'photocopy';
+  const rs = script === 'roman' ? 'Rs.' : 'रू';
 
   return (
     <div
@@ -33,7 +37,11 @@ export function StudentCardModal({
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-1.5 text-xs font-extrabold text-[#f5ca69]">
             <IdCard className="h-4 w-4 shrink-0" />
-            <span>विद्यार्थी कार्ड जाँच · Student ID Check</span>
+            <span>
+              {script === 'roman'
+                ? 'Student ID Check'
+                : 'विद्यार्थी कार्ड जाँच · Student ID'}
+            </span>
           </div>
           <button
             type="button"
@@ -82,7 +90,9 @@ export function StudentCardModal({
               <div className="text-[0.62rem] font-semibold uppercase opacity-65">
                 Student Name
               </div>
-              <div className="font-extrabold">{card.studentName}</div>
+              <div className="font-extrabold">
+                {formatNepali(card.studentName, script)}
+              </div>
             </div>
             <div>
               <div className="text-[0.62rem] font-semibold uppercase opacity-65">
@@ -105,7 +115,7 @@ export function StudentCardModal({
               {card.stampText}
             </span>
             <span className="font-mono-num text-[0.65rem] font-bold opacity-75">
-              Full: रू {card.fullFare} → रू {card.discountFare}
+              Full: {rs} {card.fullFare} → {rs} {card.discountFare}
             </span>
           </div>
         </div>
@@ -122,7 +132,9 @@ export function StudentCardModal({
             className="flex min-h-[40px] cursor-pointer items-center justify-center gap-1.5 rounded-xl border-2 border-[#2a5436] bg-[#3f8753] px-2.5 py-2 text-xs font-extrabold text-[#fff8ea] hover:bg-[#4c9c62]"
           >
             <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
-            <span>Accept (रू {card.discountFare})</span>
+            <span>
+              Accept ({rs} {card.discountFare})
+            </span>
           </button>
 
           <button
@@ -132,7 +144,9 @@ export function StudentCardModal({
             className="flex min-h-[40px] cursor-pointer items-center justify-center gap-1.5 rounded-xl border-2 border-[#6e2d29] bg-[#b5453c] px-2.5 py-2 text-xs font-extrabold text-[#fff8ea] hover:bg-[#cc5248]"
           >
             <ShieldAlert className="h-3.5 w-3.5 shrink-0" />
-            <span>Fake! (रू {card.fullFare})</span>
+            <span>
+              Fake! ({rs} {card.fullFare})
+            </span>
           </button>
         </div>
       </div>
