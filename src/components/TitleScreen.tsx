@@ -1,8 +1,10 @@
+import { useMemo } from 'react';
 import { Award, Cat, ClipboardList, MessageSquare, Settings, Trophy } from 'lucide-react';
 import { NEPALI_MONTHS } from '../game/data/routes';
 import { getCareerStageDef } from '../game/systems/careerSystem';
 import type { SavedCareer } from '../game/systems/save';
 import { formatNepali, type NepaliScript } from '../game/utils/nepaliText';
+import { loadStreak, previewStreak, STREAK_REWARDS } from '../game/systems/streak';
 
 interface TitleScreenProps {
   saved: SavedCareer | null;
@@ -36,6 +38,11 @@ export function TitleScreen({
     ? getCareerStageDef(saved.career.stage).nepaliTitle
     : 'नयाँ खलासी';
   const stageLabel = formatNepali(rawStage, nepaliScript);
+  const streak = useMemo(() => previewStreak(loadStreak()), []);
+  const shownStreak = streak.claimable ? streak.nextStreak : streak.activeStreak;
+  const filledPips = streak.claimable
+    ? streak.cycleIndex
+    : streak.cycleIndex + 1;
 
   return (
     <div
@@ -112,6 +119,49 @@ export function TitleScreen({
           )}
         </div>
 
+
+        <div
+          data-testid="streak-card"
+          className="mt-3 rounded-lg border border-[#5c4239] bg-[#2d2022] p-2.5"
+        >
+          <div className="flex items-center justify-between text-[0.68rem] font-extrabold">
+            <span className="text-[#f5ca69]">
+              {shownStreak > 0 ? `🔥 ${shownStreak}-day streak` : '🔥 Start a daily streak'}
+            </span>
+            <span className="text-[#cbb79e]">
+              {streak.claimable
+                ? `Today: +Rs. ${streak.reward}`
+                : 'Come back tomorrow'}
+            </span>
+          </div>
+          <div className="mt-2 grid grid-cols-7 gap-1" aria-hidden>
+            {STREAK_REWARDS.map((r, i) => {
+              const done = i < filledPips;
+              const today = streak.claimable && i === streak.cycleIndex;
+              return (
+                <div
+                  key={i}
+                  className={`rounded px-0.5 py-1 text-center text-[0.58rem] font-extrabold leading-none ${
+                    done
+                      ? 'bg-[#f4be55] text-[#231618]'
+                      : today
+                        ? 'border border-[#f4be55] bg-[#3a2a22] text-[#f5ca69]'
+                        : 'bg-[#1f1517] text-[#8f7a68]'
+                  }`}
+                >
+                  <div>{i === 6 ? '★' : `D${i + 1}`}</div>
+                  <div className="mt-0.5 opacity-90">{r}</div>
+                </div>
+              );
+            })}
+          </div>
+          {streak.claimable && (
+            <div className="mt-1.5 text-[0.62rem] text-[#cbb79e]">
+              Paid into your cash bag when you start the route.
+            </div>
+          )}
+        </div>
+
         <div className="mt-3 grid grid-cols-2 gap-1.5 border-t border-[#4a3632] pt-3">
           <button
             type="button"
@@ -145,13 +195,14 @@ export function TitleScreen({
             <Settings className="h-3.5 w-3.5 text-[#f4be55]" />
             <span>Settings</span>
           </button>
+          <div className="col-span-2 grid grid-cols-3 gap-1.5">
           <button
             type="button"
             onClick={onOpenChat}
             className="flex cursor-pointer items-center justify-center gap-1.5 rounded-md border border-[#5c4239] bg-[#2a1d1f] px-2.5 py-1.5 text-[0.7rem] font-bold text-[#f5e7cf] hover:border-[#f4be55] hover:bg-[#362527]"
           >
             <MessageSquare className="h-3.5 w-3.5 text-[#f4be55]" />
-            <span>Community Chat</span>
+            <span>Chat</span>
           </button>
           <a
             href="https://discord.gg/CwxjycqEXP"
@@ -165,11 +216,12 @@ export function TitleScreen({
             href="https://www.app.reffero.com/skyyy"
             target="_blank"
             rel="noopener noreferrer"
-            className="col-span-2 flex cursor-pointer items-center justify-center gap-1.5 rounded-md border border-[#5c4239] bg-[#2a1d1f] px-2.5 py-1.5 text-[0.7rem] font-bold text-[#f5ca69] hover:border-[#f4be55] hover:bg-[#362527]"
+            className="flex cursor-pointer items-center justify-center gap-1.5 rounded-md border border-[#5c4239] bg-[#2a1d1f] px-2.5 py-1.5 text-[0.7rem] font-bold text-[#f5ca69] hover:border-[#f4be55] hover:bg-[#362527]"
           >
             <Cat className="h-3.5 w-3.5 text-[#f4be55]" />
-            <span>Chiya with Dev</span>
+            <span>Chiya</span>
           </a>
+          </div>
         </div>
 
         {saved && (

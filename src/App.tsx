@@ -61,6 +61,13 @@ import {
 } from './game/systems/trafficSystem';
 import type { GameSettings, JourneySettlement } from './game/types';
 import { formatNepali } from './game/utils/nepaliText';
+import { TutorialCoach } from './components/TutorialCoach';
+import { addNotice } from './game/systems/simulation';
+import {
+  claimTodayStreak,
+  isTutorialDone,
+  markTutorialDone,
+} from './game/systems/streak';
 
 interface SpeechBubbleItem {
   id: string;
@@ -109,6 +116,7 @@ export default function App() {
   const [adOpen, setAdOpen] = useState(false);
   const [chatOpen, setChatOpen] = useState(false);
   const [busSetupOpen, setBusSetupOpen] = useState(false);
+  const [tutorialActive, setTutorialActive] = useState(false);
   const [adCooldownSec, setAdCooldownSec] = useState(0);
   const [hoverCursor, setHoverCursor] = useState(false);
   const [bubble, setBubble] = useState<SpeechBubbleItem | null>(null);
@@ -168,6 +176,21 @@ export default function App() {
     soundRef.current.unlock(managerRef.current!.state.settings);
   }, []);
 
+  /** Pays today's streak bonus into the cash bag when a route begins. */
+  const applyDailyBonus = useCallback((mgr: GameManager) => {
+    const { reward, streak } = claimTodayStreak();
+    if (reward <= 0) return;
+    mgr.state.cash += reward;
+    addNotice(
+      mgr.state,
+      640,
+      300,
+      `Day ${streak} streak · +रू ${reward}`,
+      '#f5ca69'
+    );
+    saveCareer(mgr.state);
+  }, []);
+
   const maybeLockTouchLandscape = useCallback(() => {
     if (
       typeof window !== 'undefined' &&
@@ -205,6 +228,7 @@ export default function App() {
       mgr.state.profile.displayName = existingProfile.displayName;
       mgr.state.profile.busName = existingProfile.busName;
       mgr.state.customization.busName = existingProfile.busName;
+      applyDailyBonus(mgr);
       setActiveSessionFlag(true);
       ensureAudio();
       maybeLockTouchLandscape();
@@ -219,7 +243,7 @@ export default function App() {
     }
 
     setBusSetupOpen(true);
-  }, [closeAllOverlays, ensureAudio, maybeLockTouchLandscape, syncHud]);
+  }, [applyDailyBonus, closeAllOverlays, ensureAudio, maybeLockTouchLandscape, syncHud]);
 
   const handleConfirmBusSetup = useCallback(
     ({
@@ -240,6 +264,8 @@ export default function App() {
       mgr.state.profile.displayName = displayName;
       mgr.state.profile.busName = formattedBus;
       mgr.state.customization.busName = formattedBus;
+      applyDailyBonus(mgr);
+      setTutorialActive(!isTutorialDone());
       setActiveSessionFlag(true);
       ensureAudio();
       maybeLockTouchLandscape();
@@ -252,19 +278,20 @@ export default function App() {
       closeAllOverlays();
       syncHud();
     },
-    [closeAllOverlays, ensureAudio, maybeLockTouchLandscape, syncHud]
+    [applyDailyBonus, closeAllOverlays, ensureAudio, maybeLockTouchLandscape, syncHud]
   );
 
   const handleContinue = useCallback(() => {
     const loaded = loadCareer();
     const mgr = managerRef.current!;
     mgr.startNew(loaded, true);
+    applyDailyBonus(mgr);
     setActiveSessionFlag(true);
     ensureAudio();
     maybeLockTouchLandscape();
     closeAllOverlays();
     syncHud();
-  }, [closeAllOverlays, ensureAudio, maybeLockTouchLandscape, syncHud]);
+  }, [applyDailyBonus, closeAllOverlays, ensureAudio, maybeLockTouchLandscape, syncHud]);
 
   const presentSettlement = useCallback((settlement: JourneySettlement) => {
     shownSettlementIdRef.current = settlement.journeyId;
@@ -619,16 +646,17 @@ export default function App() {
       tracks.length === 0 ||
       customPlaying ||
       fmActive ||
-      radioPromptShownRef.current
+      radioPromptShownRef.current ||
+      tutorialActive
     ) {
       return;
     }
     const timer = window.setTimeout(() => {
       radioPromptShownRef.current = true;
       setRadioPromptOpen(true);
-    }, 6000);
+    }, 45000);
     return () => window.clearTimeout(timer);
-  }, [currentPhase, tracks.length, customPlaying, fmActive]);
+  }, [currentPhase, tracks.length, customPlaying, fmActive, tutorialActive]);
 
   // Custom Audio Track Playback Sync
   useEffect(() => {
@@ -1303,6 +1331,21 @@ export default function App() {
               }}
             />
           )}
+
+        {state.phase === 'PLAYING' && tutorialActive && !anyModalOpen && (
+          <TutorialCoach
+            state={state}
+            isTouch={
+              typeof window !== 'undefined' &&
+              typeof window.matchMedia === 'function' &&
+              window.matchMedia('(pointer: coarse)').matches
+            }
+            onFinish={() => {
+              markTutorialDone();
+              setTutorialActive(false);
+            }}
+          />
+        )}
 
         {/* Achievement Unlock Toast */}
         {state.phase === 'PLAYING' &&
