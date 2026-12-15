@@ -613,6 +613,10 @@ export interface GameState {
   selectedPassengerId: string | null;
   spatialFeedback: SpatialFeedback | null;
   callCooldown: number; // real 3.8s voice cooldown — no spam calling!
+  // Rhythm shouting: a beat that cycles 0..1; shouting near the downbeat is a "Perfect"
+  shoutBeat: number;
+  shoutCombo: number;
+  shoutResult: { kind: 'perfect' | 'good' | 'miss'; timer: number } | null;
   // Rush Combo, Voice Stamina & Chiya Boost
   comboStreak: number;
   comboTimer: number;

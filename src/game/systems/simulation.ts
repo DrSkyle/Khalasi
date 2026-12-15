@@ -333,6 +333,9 @@ export function createInitialState(saved?: SavedCareer | null): GameState {
     selectedPassengerId: null,
     spatialFeedback: null,
     callCooldown: 0,
+    shoutBeat: 0,
+    shoutCombo: 0,
+    shoutResult: null,
     comboStreak: 0,
     comboTimer: 0,
     voiceStamina: 100,
@@ -1156,6 +1159,9 @@ export function startGame(state: GameState, startInside = false): void {
   state.selectedPassengerId = null;
   state.spatialFeedback = null;
   state.callCooldown = 0;
+  state.shoutBeat = 0;
+  state.shoutCombo = 0;
+  state.shoutResult = null;
   state.comboStreak = 0;
   state.comboTimer = 0;
   state.voiceStamina = 100;
@@ -1269,6 +1275,24 @@ export function extendStopWait(state: GameState, extraSeconds: number): void {
  * - Only convinces an existing sidewalk pedestrian near the bus who is ACTUALLY going our route.
  * - Picky commuters refuse if no seats are left!
  */
+function CURB_BANTER(dest: string, behavior: string): string[] {
+  const common = [
+    `दाइ, ${dest} जान्छ?`,
+    'ए खलासी! ठाउँ छ?',
+    `${dest}! ${dest}!`,
+    'रोक्नुस् न दाइ, चढ्छु!',
+  ];
+  return behavior === 'impatient'
+    ? [...common, 'छिटो गर्नुस् ल, ढिलो भइसक्यो!', 'कति कुराउनुहुन्छ यार!']
+    : behavior === 'calm'
+      ? [...common, 'आरामले, म आइहालें।']
+      : common;
+}
+
+export const SHOUT_BEAT_SECONDS = 1.1;
+const SHOUT_PERFECT_WINDOW = 0.09;
+const SHOUT_GOOD_WINDOW = 0.2;
+
 export function callOutToStreet(
   state: GameState,
   specificPedId?: string
@@ -1299,8 +1323,35 @@ export function callOutToStreet(
     return { called: false, reason: 'Microbus is completely full.' };
   }
 
-  state.callCooldown = 3.8;
-  const voiceCost = state.chiyaBoostTimer > 0 ? 14 : 18;
+  // Broad shouts are a rhythm game: land the shout on the downbeat for a Perfect.
+  const rhythmShout = !specificPedId;
+  const beatDist = Math.min(state.shoutBeat, 1 - state.shoutBeat);
+  const shoutKind: 'perfect' | 'good' | 'miss' = !rhythmShout
+    ? 'good'
+    : beatDist < SHOUT_PERFECT_WINDOW
+      ? 'perfect'
+      : beatDist < SHOUT_GOOD_WINDOW
+        ? 'good'
+        : 'miss';
+  if (rhythmShout) {
+    state.shoutCombo = shoutKind === 'perfect' ? state.shoutCombo + 1 : 0;
+    state.shoutResult = { kind: shoutKind, timer: 1.1 };
+  }
+  const baseCost = state.chiyaBoostTimer > 0 ? 14 : 18;
+  const voiceCost = !rhythmShout
+    ? baseCost
+    : shoutKind === 'perfect'
+      ? 5
+      : shoutKind === 'good'
+        ? 10
+        : baseCost;
+  state.callCooldown = !rhythmShout
+    ? 3.8
+    : shoutKind === 'perfect'
+      ? 0.6
+      : shoutKind === 'good'
+        ? 1.2
+        : 2.4;
   state.voiceStamina = Math.max(0, state.voiceStamina - voiceCost);
   state.khalasiActionTimer = 0.7;
   const nextStop = KATHMANDU_STOPS[state.nextStopIndex];
@@ -1413,7 +1464,10 @@ export function callOutToStreet(
     if (state.atStop && state.stopWaitRemaining < 6) {
       state.stopWaitRemaining = 6;
     }
-    const hustleBonus = calledCount * 10;
+    const comboMult = 1 + Math.min(4, state.shoutCombo) * 0.25;
+    const hustleBonus = Math.round(
+      calledCount * 10 * (shoutKind === 'perfect' ? comboMult : shoutKind === 'miss' ? 0.5 : 1)
+    );
     state.cash += hustleBonus;
     state.lifetimeEarned += hustleBonus;
     state.journeyLedger.bonusEarned += hustleBonus;
@@ -1423,7 +1477,7 @@ export function callOutToStreet(
       state,
       DOOR_POS.x,
       310,
-      `+रू ${hustleBonus} · ${calledCount} यात्रु बोलाइयो!`,
+      `${shoutKind === 'perfect' ? (state.shoutCombo > 1 ? `परफेक्ट x${state.shoutCombo}! ` : 'परफेक्ट! ') : ''}+रू ${hustleBonus} · ${calledCount} यात्रु बोलाइयो!`,
       '#f5ca69'
     );
     return {
@@ -2430,6 +2484,11 @@ export function stepSimulation(state: GameState, rawDt: number): void {
   if (state.callCooldown > 0) {
     state.callCooldown = Math.max(0, state.callCooldown - dt);
   }
+  state.shoutBeat = (state.shoutBeat + dt / SHOUT_BEAT_SECONDS) % 1;
+  if (state.shoutResult) {
+    state.shoutResult.timer -= dt;
+    if (state.shoutResult.timer <= 0) state.shoutResult = null;
+  }
   if (state.comboTimer > 0) {
     state.comboTimer = Math.max(0, state.comboTimer - dt);
     if (state.comboTimer === 0) {
@@ -2699,6 +2758,23 @@ export function stepSimulation(state: GameState, rawDt: number): void {
     }
     if (typeof ped.y !== 'number') {
       ped.y = WORLD_Y.farSidewalkWalk;
+    }
+
+    // Street personality: people at the curb call to the bus, one voice at a time
+    if (
+      ped.intent === 'waiting_for_route' &&
+      !ped.speech &&
+      (state.atStop || state.segmentProgress > 0.85) &&
+      !state.curbCommuters.some((c) => c.speechTimer > 0)
+    ) {
+      state.nextSeq += 1;
+      if (hashRand(state.nextSeq * 31 + ped.x) < dt * 0.1) {
+        const dest = KATHMANDU_STOPS[ped.destinationStopIndex].nepaliName;
+        const lines = CURB_BANTER(dest, ped.waitingBehavior);
+        ped.speech = lines[Math.floor(hashRand(state.nextSeq * 7) * lines.length)];
+        ped.speechTimer = 2.8;
+        ped.waving = true;
+      }
     }
 
     // Smooth continuous Y interpolation between far sidewalk & bus-stop boarding apron (zero teleporting!)
