@@ -32,6 +32,14 @@ import {
   getCommuterRenderLayer,
 } from '../world/WorldGeometry';
 import { drawKathmanduCorridorStreetscape } from './kathmanduScenery';
+import {
+  art,
+  drawCommuterSprite,
+  drawDriverSprite,
+  drawKhalasiSprite,
+  preloadArt,
+  type KhalasiPose,
+} from './artAssets';
 
 export const LOGICAL_W = 960;
 export const LOGICAL_H = 540;
@@ -276,6 +284,39 @@ export class MicrobusRenderer {
   private hover: CanvasHit | null = null;
   private skyGradCache: Partial<Record<TimeOfDay, CanvasGradient>> = {};
 
+  constructor() {
+    preloadArt();
+  }
+
+  /** Painted Kathmandu street, looped with a slow parallax. Returns false until the art has loaded. */
+  private drawPaintedStreet(
+    ctx: CanvasRenderingContext2D,
+    state: GameState
+  ): boolean {
+    const img = art('street_bg.jpg');
+    if (!img) return false;
+    const h = WORLD_Y.farCurb;
+    const w = (img.naturalWidth / img.naturalHeight) * h;
+    const shift = posMod(state.worldScroll * 0.42, w);
+    for (let x = -shift - 4; x < LOGICAL_W + 160; x += w - 1) {
+      ctx.drawImage(img, Math.floor(x), 0, Math.ceil(w), h);
+    }
+    // Time-of-day wash so dusk and night still read on the painted backdrop
+    const tint: Partial<Record<TimeOfDay, string>> = {
+      early_morning: 'rgba(120, 140, 190, 0.22)',
+      morning_rush: 'rgba(255, 224, 170, 0.08)',
+      evening: 'rgba(240, 130, 80, 0.2)',
+      sunset: 'rgba(235, 110, 70, 0.26)',
+      night: 'rgba(14, 22, 58, 0.55)',
+    };
+    const wash = tint[state.timeOfDay];
+    if (wash) {
+      ctx.fillStyle = wash;
+      ctx.fillRect(0, 0, LOGICAL_W, h);
+    }
+    return true;
+  }
+
   public setHover(h: CanvasHit | null): void {
     this.hover = h;
   }
@@ -476,6 +517,8 @@ export class MicrobusRenderer {
     state: GameState,
     pal: (typeof PALETTES)[TimeOfDay]
   ): void {
+    if (this.drawPaintedStreet(ctx, state)) return;
+
     // Soft glowing sun disc & warm horizon bloom
     ctx.fillStyle = 'rgba(255, 232, 184, 0.22)';
     ctx.beginPath();
@@ -1822,6 +1865,17 @@ export class MicrobusRenderer {
       wavePhase: number;
     }
   ): void {
+    // Painted watercolor commuter (falls back to the procedural figure until art has loaded)
+    if (
+      drawCommuterSprite(ctx, app, {
+        seated: opts.seated,
+        raisingHand: opts.raisingHand,
+        wavePhase: opts.wavePhase,
+      })
+    ) {
+      return;
+    }
+
     // 1. Back hair layer (for long hair behind shoulders!)
     if (app.hairStyle === 'long') {
       ctx.fillStyle = app.hair;
@@ -2356,6 +2410,10 @@ export class MicrobusRenderer {
     ctx.save();
     ctx.translate(dx, dy);
     ctx.rotate(postureLeanRad);
+    if (drawDriverSprite(ctx, steerOsc)) {
+      ctx.restore();
+      return;
+    }
     this.drawAnimeFigure(
       ctx,
       isPlayerDriving
@@ -2523,6 +2581,19 @@ export class MicrobusRenderer {
     ctx.scale(state.khalasiFacing, 1);
     if (state.khalasiMoving && !state.settings.reducedMotion) {
       ctx.rotate(0.045);
+    }
+    const doorNear = kx >= DOORWAY_ZONE.proximityMinX;
+    const pose: KhalasiPose =
+      state.khalasiActionTimer > 0
+        ? doorNear
+          ? 'lean'
+          : 'change'
+        : doorNear
+          ? 'shout'
+          : 'count';
+    if (drawKhalasiSprite(ctx, pose)) {
+      ctx.restore();
+      return;
     }
     const isAiAssistant = state.career?.role === 'driver';
     this.drawAnimeFigure(
