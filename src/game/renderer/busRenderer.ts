@@ -35,6 +35,7 @@ import { drawKathmanduCorridorStreetscape } from './kathmanduScenery';
 import {
   art,
   drawCommuterSprite,
+  drawDriverSprite,
   drawKhalasiSprite,
   preloadArt,
   type KhalasiPose,
@@ -2409,6 +2410,10 @@ export class MicrobusRenderer {
     ctx.save();
     ctx.translate(dx, dy);
     ctx.rotate(postureLeanRad);
+    if (drawDriverSprite(ctx, steerOsc)) {
+      ctx.restore();
+      return;
+    }
     this.drawAnimeFigure(
       ctx,
       isPlayerDriving

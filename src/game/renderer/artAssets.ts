@@ -31,6 +31,7 @@ export function preloadArt(): void {
   for (let i = 0; i < COMMUTER_COUNT; i++) art(`commuter_${i}.png`);
   for (let i = 0; i < KHALASI_POSES; i++) art(`khalasi_${i}.png`);
   art('microbus.png');
+  art('driver.png');
 }
 
 function hash(s: string): number {
@@ -111,7 +112,23 @@ export function drawKhalasiSprite(
   const h = STAND_H + 4;
   const w = (img.naturalWidth / img.naturalHeight) * h;
   // khalasi_0 includes the door frame on the left; anchor on the figure's feet
-  const anchorX = idx === 0 ? w * 0.62 : w / 2;
+  const anchorX = idx === 0 ? w * 0.55 : w / 2;
   ctx.drawImage(img, -anchorX, 8 - h, w, h);
+  return true;
+}
+
+/** Painted male bus driver, seated at the wheel. Origin = seat base. */
+export function drawDriverSprite(
+  ctx: CanvasRenderingContext2D,
+  steerOsc: number
+): boolean {
+  const img = art('driver.png');
+  if (!img) return false;
+  const h = 92;
+  const w = (img.naturalWidth / img.naturalHeight) * h;
+  ctx.save();
+  ctx.rotate(steerOsc * 0.006);
+  ctx.drawImage(img, -w * 0.48, 6 - h, w, h);
+  ctx.restore();
   return true;
 }
