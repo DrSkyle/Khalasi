@@ -35,6 +35,8 @@ import { drawKathmanduCorridorStreetscape } from './kathmanduScenery';
 
 export const LOGICAL_W = 960;
 export const LOGICAL_H = 540;
+const DOOR_ZOOM = 1.3;
+const DOOR_CAM_Y = 318;
 
 export interface CanvasHit {
   kind: 'bus' | 'passenger' | 'curb' | 'door' | 'driver' | 'aisle';
@@ -269,6 +271,8 @@ function roundRectPath(
 
 export class MicrobusRenderer {
   private t = 0;
+  private doorFocus = 0;
+  private doorCamX = 640;
   private hover: CanvasHit | null = null;
   private skyGradCache: Partial<Record<TimeOfDay, CanvasGradient>> = {};
 
@@ -286,11 +290,34 @@ export class MicrobusRenderer {
     offsetX: number;
     offsetY: number;
   } {
+    const f = this.doorFocus;
+    const scale = 0.985 + (DOOR_ZOOM - 0.985) * f;
+    const cx = 499.5 + (this.doorCamX - 499.5) * f;
+    const cy = 260 + (DOOR_CAM_Y - 260) * f;
     return {
-      scale: 0.985,
-      offsetX: -12,
-      offsetY: 14,
+      scale,
+      offsetX: LOGICAL_W / 2 - cx * scale,
+      offsetY: LOGICAL_H / 2 - cy * scale,
     };
+  }
+
+  /**
+   * Door-hanger camera: whenever the khalasi is working the doorway (at a stop,
+   * approaching one, or standing near the door) the camera eases in so the curb
+   * crowd and footboard fill the screen. Walking back into the aisle eases out
+   * to the full cutaway so every seat is still visible.
+   */
+  private updateCamera(state: GameState, dt: number): void {
+    const wantsDoor =
+      state.phase === 'PLAYING' &&
+      state.career.role !== 'driver' &&
+      (state.atStop || state.segmentProgress > 0.8 || state.khalasiX > 520);
+    const target = wantsDoor && !state.settings.reducedMotion ? 1 : 0;
+    const k = Math.min(1, dt * 2.6);
+    this.doorFocus += (target - this.doorFocus) * k;
+    if (Math.abs(target - this.doorFocus) < 0.002) this.doorFocus = target;
+    const camTarget = Math.max(470, Math.min(715, state.khalasiX + 140));
+    this.doorCamX += (camTarget - this.doorCamX) * Math.min(1, dt * 3);
   }
 
   public screenToWorld(
@@ -374,6 +401,7 @@ export class MicrobusRenderer {
 
   public render(ctx: CanvasRenderingContext2D, state: GameState, dt: number): void {
     this.t += dt;
+    this.updateCamera(state, dt);
     const pal = PALETTES[state.timeOfDay] ?? PALETTES.morning;
     ctx.imageSmoothingEnabled = true;
 
@@ -2725,6 +2753,33 @@ export class MicrobusRenderer {
         holdingNote: false,
         wavePhase: this.t * 6.5 + c.x * 0.1,
       });
+      ctx.restore();
+      ctx.save();
+      if (c.intent === 'waiting_for_route' && c.x >= 650 && !state.paused) {
+        // Hail marker: a bobbing gold arrow + patience ring so the khalasi can spot who wants a ride
+        const hy = cy - 108 - Math.sin(this.t * 5 + c.x) * 4;
+        const frac = Math.max(0, Math.min(1, c.boardingPatience / 40));
+        ctx.translate(c.x, hy);
+        ctx.fillStyle = 'rgba(36, 24, 25, 0.82)';
+        ctx.beginPath();
+        ctx.arc(0, 0, 14, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.lineWidth = 3.5;
+        ctx.strokeStyle = frac > 0.35 ? '#f4be55' : '#e85d52';
+        ctx.beginPath();
+        ctx.arc(0, 0, 11, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * frac);
+        ctx.stroke();
+        ctx.fillStyle = '#fff4dc';
+        ctx.font = '800 14px Plus Jakarta Sans, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('✋', 0, 1);
+      }
+      ctx.restore();
+      ctx.save();
+      ctx.translate(c.x, cy - bob * figScale);
+      ctx.scale(figScale, figScale);
+      ctx.scale(c.lookingAtBus ? -1 : c.walkDir, 1);
       if (c.activityProp === 'shopping_bags' && c.appearance.prop === 'none') {
         ctx.fillStyle = '#c96249';
         roundRectPath(ctx, 11, -22, 10, 13, 2.5);

@@ -86,7 +86,7 @@ export function DriverControlsBar({
               type="button"
               onClick={onKhalasiCallOut}
               aria-label="Call out stop"
-              className="flex h-14 w-14 touch-none items-center justify-center rounded-xl border-2 border-[#5c4239] bg-[#241819]/92 text-[#f6ead4] shadow-lg active:scale-95 sm:h-16 sm:w-16"
+              className="relative flex h-14 w-14 touch-none items-center justify-center rounded-xl border-2 border-[#5c4239] bg-[#241819]/92 text-[#f6ead4] shadow-lg active:scale-95 sm:h-16 sm:w-16"
             >
               <Megaphone className="h-6 w-6 text-[#f4be55]" />
             </button>
@@ -132,7 +132,7 @@ export function DriverControlsBar({
             <button
               type="button"
               onClick={onKhalasiCallOut}
-              className={`flex cursor-pointer items-center gap-1.5 rounded-lg px-2 py-0.5 hover:bg-[#3a282a] ${
+              className={`relative flex cursor-pointer items-center gap-1.5 rounded-lg px-2 py-0.5 hover:bg-[#3a282a] ${
                 isRivalRace
                   ? 'bg-[#5c2220] text-[#ffb4ad]'
                   : callCoolingDown

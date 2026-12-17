@@ -270,3 +270,22 @@ test('Garage upgrades meaningfully boost performance while worn buses lose speed
   assert.equal(maxedMods.comfortFareBonus, 18);
   assert.ok(maxedMods.curbAttractionBonus > 0.4);
 });
+
+test('Curb loop: commuters wait to be waved in and give up when patience runs out', () => {
+  const s = createInitialState();
+  startGame(s, false);
+  const waiter = s.curbCommuters.find((c) => c.intent === 'waiting_for_route')!;
+  waiter.x = 800;
+  waiter.boardingPatience = 0.05;
+  for (let i = 0; i < 20; i++) stepSimulation(s, 0.05);
+  assert.equal(waiter.intent, 'refused');
+
+  // A second commuter waved in boards well before their natural delay would elapse
+  const s2 = createInitialState();
+  startGame(s2, false);
+  const w2 = s2.curbCommuters.find((c) => c.intent === 'waiting_for_route')!;
+  assert.ok(w2.boardingDelay > 25, 'unprompted boarding is intentionally slow');
+  const res = callOutToStreet(s2, w2.id);
+  assert.equal(res.called, true);
+  assert.equal(w2.intent, 'boarding');
+});

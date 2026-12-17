@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import {
   Award,
   ClipboardList,
@@ -64,6 +65,9 @@ export function HudTopBar({
   const script = state.settings.nepaliScript ?? 'roman';
   const np = (s: string) => formatNepali(s, script);
   const comboMult = getComboMultiplier(state.comboStreak);
+  // On short (phone-landscape) screens the lesser-used buttons tuck behind a "⋯" toggle
+  const [moreOpen, setMoreOpen] = useState(false);
+  const secClass = moreOpen ? '' : '[@media(max-height:480px)]:hidden';
   const voicePct = Math.round(state.voiceStamina);
   const chiyaActive = state.chiyaBoostTimer > 0;
   const isHoarse = voicePct < 12;
@@ -209,6 +213,15 @@ export function HudTopBar({
       <div className="pointer-events-auto flex items-center gap-1 sm:gap-1.5">
         <button
           type="button"
+          onClick={() => setMoreOpen((v) => !v)}
+          aria-label={moreOpen ? 'Hide extra buttons' : 'More buttons'}
+          aria-expanded={moreOpen}
+          className="hidden h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-[#5c4239] bg-[#241819]/90 text-lg leading-none font-black text-[#f5e7cf] hover:border-[#f4be55] [@media(max-height:480px)]:flex"
+        >
+          {moreOpen ? '×' : '⋯'}
+        </button>
+        <button
+          type="button"
           onClick={onOpenAd}
           disabled={adCooldownSec > 0}
           aria-label="Watch in-bus sponsor ad"
@@ -217,7 +230,7 @@ export function HudTopBar({
               ? `Sponsor ad ready in ${adCooldownSec}s`
               : 'Watch In-Bus Sponsor Ad (+रू 60)'
           }
-          className={`relative flex h-8 items-center gap-1 rounded-lg border px-2 text-[0.65rem] font-extrabold sm:h-9 ${
+          className={`${secClass} relative flex h-8 items-center gap-1 rounded-lg border px-2 text-[0.65rem] font-extrabold sm:h-9 ${
             adCooldownSec > 0
               ? 'cursor-not-allowed border-[#4a3632] bg-[#241819]/70 text-[#8d7969]'
               : 'cursor-pointer border-[#5c4239] bg-[#241819]/90 text-[#f5ca69] hover:border-[#f4be55]'
@@ -238,7 +251,7 @@ export function HudTopBar({
           onClick={onOpenChat}
           aria-label="Open community chat"
           title="Community Chat & Discord"
-          className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-[#5c4239] bg-[#241819]/90 text-[#f5e7cf] hover:border-[#f4be55] hover:text-[#f5ca69] sm:h-9 sm:w-9"
+          className={`${secClass} flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-[#5c4239] bg-[#241819]/90 text-[#f5e7cf] hover:border-[#f4be55] hover:text-[#f5ca69] sm:h-9 sm:w-9`}
         >
           <MessageSquare className="h-4 w-4" />
         </button>
@@ -277,7 +290,7 @@ export function HudTopBar({
           aria-label="Open leaderboards"
           title="वरीयता सूची (L)"
           data-testid="hud-leaderboard-btn"
-          className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-[#5c4239] bg-[#241819]/90 text-[#f5e7cf] hover:border-[#f4be55] hover:text-[#f5ca69] sm:h-9 sm:w-9"
+          className={`${secClass} flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-[#5c4239] bg-[#241819]/90 text-[#f5e7cf] hover:border-[#f4be55] hover:text-[#f5ca69] sm:h-9 sm:w-9`}
         >
           <Trophy className="h-4 w-4" />
         </button>
@@ -288,7 +301,7 @@ export function HudTopBar({
           aria-label="Open career and garage"
           title="करियर र ग्यारेज (G)"
           data-testid="hud-career-btn"
-          className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-[#5c4239] bg-[#241819]/90 text-[#f5e7cf] hover:border-[#f4be55] hover:text-[#f5ca69] sm:h-9 sm:w-9"
+          className={`${secClass} flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-[#5c4239] bg-[#241819]/90 text-[#f5e7cf] hover:border-[#f4be55] hover:text-[#f5ca69] sm:h-9 sm:w-9`}
         >
           <Award className="h-4 w-4" />
         </button>

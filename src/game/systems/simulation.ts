@@ -1269,6 +1269,20 @@ export function extendStopWait(state: GameState, extraSeconds: number): void {
  * - Only convinces an existing sidewalk pedestrian near the bus who is ACTUALLY going our route.
  * - Picky commuters refuse if no seats are left!
  */
+function CURB_BANTER(dest: string, behavior: string): string[] {
+  const common = [
+    `दाइ, ${dest} जान्छ?`,
+    'ए खलासी! ठाउँ छ?',
+    `${dest}! ${dest}!`,
+    'रोक्नुस् न दाइ, चढ्छु!',
+  ];
+  return behavior === 'impatient'
+    ? [...common, 'छिटो गर्नुस् ल, ढिलो भइसक्यो!', 'कति कुराउनुहुन्छ यार!']
+    : behavior === 'calm'
+      ? [...common, 'आरामले, म आइहालें।']
+      : common;
+}
+
 export function callOutToStreet(
   state: GameState,
   specificPedId?: string
@@ -2701,6 +2715,23 @@ export function stepSimulation(state: GameState, rawDt: number): void {
       ped.y = WORLD_Y.farSidewalkWalk;
     }
 
+    // Street personality: people at the curb call to the bus, one voice at a time
+    if (
+      ped.intent === 'waiting_for_route' &&
+      !ped.speech &&
+      (state.atStop || state.segmentProgress > 0.85) &&
+      !state.curbCommuters.some((c) => c.speechTimer > 0)
+    ) {
+      state.nextSeq += 1;
+      if (hashRand(state.nextSeq * 31 + ped.x) < dt * 0.1) {
+        const dest = KATHMANDU_STOPS[ped.destinationStopIndex].nepaliName;
+        const lines = CURB_BANTER(dest, ped.waitingBehavior);
+        ped.speech = lines[Math.floor(hashRand(state.nextSeq * 7) * lines.length)];
+        ped.speechTimer = 2.8;
+        ped.waving = true;
+      }
+    }
+
     // Smooth continuous Y interpolation between far sidewalk & bus-stop boarding apron (zero teleporting!)
     const targetPedY = getCommuterTargetY(ped.intent, state.atStop);
     const dyPed = targetPedY - ped.y;
@@ -2791,7 +2822,16 @@ export function stepSimulation(state: GameState, rawDt: number): void {
             ped.speechTimer = 2.6;
           }
 
-          if (interior.isDoorwayPassable(state.atStop, state.doorOpen)) {
+          // Nobody hops on unprompted anymore: the khalasi has to spot and wave them in.
+          // Left alone they board very slowly, and give up when their patience runs out.
+          if (ped.boardingPatience <= 0 && ped.intent === 'waiting_for_route') {
+            ped.intent = 'refused';
+            ped.walkDir = 1;
+            ped.waving = false;
+            ped.speech = 'हत्तेरि! अर्को गाडी कुर्छु।';
+            ped.speechTimer = 2.4;
+            addNotice(state, ped.x, ped.y - 96, 'यात्रु छुट्यो!', '#e8746b');
+          } else if (interior.isDoorwayPassable(state.atStop, state.doorOpen)) {
             ped.boardingDelay = Math.max(0, ped.boardingDelay - dt);
             if (ped.boardingDelay <= 0) {
               const check = canCommuterBoardNow(state, ped);

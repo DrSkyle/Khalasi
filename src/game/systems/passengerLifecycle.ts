@@ -76,7 +76,8 @@ export function generateIndividualTraits(
       : waitingBehavior === 'watchful'
         ? 11.0
         : 12.6;
-  const boardingDelay = Number((baseDelay + r3 * 1.6).toFixed(2));
+  // Unprompted boarding is slow on purpose: the khalasi is meant to spot and wave people in.
+  const boardingDelay = Number(((baseDelay + r3 * 1.6) * 3.4).toFixed(2));
 
   const boardingPatience = Math.round(
     waitingBehavior === 'impatient'
