@@ -2753,6 +2753,33 @@ export class MicrobusRenderer {
         holdingNote: false,
         wavePhase: this.t * 6.5 + c.x * 0.1,
       });
+      ctx.restore();
+      ctx.save();
+      if (c.intent === 'waiting_for_route' && c.x >= 650 && !state.paused) {
+        // Hail marker: a bobbing gold arrow + patience ring so the khalasi can spot who wants a ride
+        const hy = cy - 108 - Math.sin(this.t * 5 + c.x) * 4;
+        const frac = Math.max(0, Math.min(1, c.boardingPatience / 40));
+        ctx.translate(c.x, hy);
+        ctx.fillStyle = 'rgba(36, 24, 25, 0.82)';
+        ctx.beginPath();
+        ctx.arc(0, 0, 14, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.lineWidth = 3.5;
+        ctx.strokeStyle = frac > 0.35 ? '#f4be55' : '#e85d52';
+        ctx.beginPath();
+        ctx.arc(0, 0, 11, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * frac);
+        ctx.stroke();
+        ctx.fillStyle = '#fff4dc';
+        ctx.font = '800 14px Plus Jakarta Sans, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('✋', 0, 1);
+      }
+      ctx.restore();
+      ctx.save();
+      ctx.translate(c.x, cy - bob * figScale);
+      ctx.scale(figScale, figScale);
+      ctx.scale(c.lookingAtBus ? -1 : c.walkDir, 1);
       if (c.activityProp === 'shopping_bags' && c.appearance.prop === 'none') {
         ctx.fillStyle = '#c96249';
         roundRectPath(ctx, 11, -22, 10, 13, 2.5);

@@ -1,4 +1,3 @@
-import { ShoutRing, ShoutResult } from './ShoutRing';
 import { ArrowLeft, ArrowRight, DoorOpen, Gauge, Hand, Megaphone, Volume2 } from 'lucide-react';
 import type { GameState } from '../game/types';
 import { formatNepali } from '../game/utils/nepaliText';
@@ -44,7 +43,6 @@ export function DriverControlsBar({
 
     return (
       <>
-        <ShoutResult state={state} />
         {/* Touch-friendly bottom bar on phone / tablet */}
         <div
           className="pointer-events-none absolute right-3 bottom-3 left-3 z-20 flex items-center justify-between gap-3 [@media(hover:hover)_and_(pointer:fine)]:hidden"
@@ -90,7 +88,6 @@ export function DriverControlsBar({
               aria-label="Call out stop"
               className="relative flex h-14 w-14 touch-none items-center justify-center rounded-xl border-2 border-[#5c4239] bg-[#241819]/92 text-[#f6ead4] shadow-lg active:scale-95 sm:h-16 sm:w-16"
             >
-              <ShoutRing state={state} />
               <Megaphone className="h-6 w-6 text-[#f4be55]" />
             </button>
             <button
@@ -143,7 +140,6 @@ export function DriverControlsBar({
                     : ''
               }`}
             >
-              <ShoutRing state={state} />
               <kbd className="font-mono-num rounded border border-[#73574b] bg-[#362628] px-1.5 py-0.5 text-[0.65rem] font-extrabold text-[#f5ca69]">
                 C
               </kbd>

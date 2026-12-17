@@ -108,7 +108,6 @@ test('Voice stamina drains on call-outs, NEVER auto-refills, blocks when hoarse,
   startGame(s, true);
   assert.equal(s.voiceStamina, 100);
 
-  s.shoutBeat = 0.5; // off the beat: full voice cost
   callOutToStreet(s);
   assert.equal(s.voiceStamina, 82);
 
@@ -148,48 +147,12 @@ test('Calling out pulls all waiting sidewalk commuters at once, awards hustle bo
   s.curbCommuters.push(w2);
 
   const cashBefore = s.cash;
-  s.shoutBeat = 0.15; // a "good" shout pays the base hustle bonus
   const res = callOutToStreet(s);
   assert.equal(res.called, true);
   assert.equal(w1.intent, 'boarding');
   assert.equal(w2.intent, 'boarding');
   assert.equal(s.cash, cashBefore + 20);
   assert.ok(s.passengers[1].fareWaitTimer <= 9.1);
-});
-
-test('Rhythm shouting: perfect beats are cheap and combo for bonus, misses are costly and pay half', () => {
-  const mk = () => {
-    const s = createInitialState();
-    startGame(s, false);
-    return s;
-  };
-
-  // Perfect: low voice cost, short cooldown, combo grows
-  const a = mk();
-  a.shoutBeat = 0.01;
-  const cashA = a.cash;
-  callOutToStreet(a);
-  assert.equal(a.shoutResult?.kind, 'perfect');
-  assert.equal(a.shoutCombo, 1);
-  assert.equal(a.voiceStamina, 95);
-  assert.ok(a.callCooldown < 1);
-  assert.ok(a.cash > cashA);
-
-  // Second perfect keeps the combo and multiplies the payout
-  a.callCooldown = 0;
-  a.shoutBeat = 0.995;
-  callOutToStreet(a);
-  assert.equal(a.shoutCombo, 2);
-
-  // Miss: full voice cost, long cooldown, combo broken
-  const b = mk();
-  b.shoutCombo = 3;
-  b.shoutBeat = 0.5;
-  callOutToStreet(b);
-  assert.equal(b.shoutResult?.kind, 'miss');
-  assert.equal(b.shoutCombo, 0);
-  assert.equal(b.voiceStamina, 82);
-  assert.ok(b.callCooldown > 2);
 });
 
 test('Fast-Service Combo multiplier scales cleanly and pays bonus tips on streak >= 2', () => {
@@ -306,4 +269,23 @@ test('Garage upgrades meaningfully boost performance while worn buses lose speed
   assert.ok(maxedMods.speedMultiplier > 1.3);
   assert.equal(maxedMods.comfortFareBonus, 18);
   assert.ok(maxedMods.curbAttractionBonus > 0.4);
+});
+
+test('Curb loop: commuters wait to be waved in and give up when patience runs out', () => {
+  const s = createInitialState();
+  startGame(s, false);
+  const waiter = s.curbCommuters.find((c) => c.intent === 'waiting_for_route')!;
+  waiter.x = 800;
+  waiter.boardingPatience = 0.05;
+  for (let i = 0; i < 20; i++) stepSimulation(s, 0.05);
+  assert.equal(waiter.intent, 'refused');
+
+  // A second commuter waved in boards well before their natural delay would elapse
+  const s2 = createInitialState();
+  startGame(s2, false);
+  const w2 = s2.curbCommuters.find((c) => c.intent === 'waiting_for_route')!;
+  assert.ok(w2.boardingDelay > 25, 'unprompted boarding is intentionally slow');
+  const res = callOutToStreet(s2, w2.id);
+  assert.equal(res.called, true);
+  assert.equal(w2.intent, 'boarding');
 });

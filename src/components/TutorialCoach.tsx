@@ -41,7 +41,7 @@ const STEPS: Step[] = [
   },
   {
     title: 'You are a Khalasi now',
-    body: 'At a stop, shout to the curb with C: tap when the glowing ring touches the button for a PERFECT (cheap on your voice, bigger tips). Give Mahila and Briddha seats to the right people, and keep your voice up with Chiya (T).',
+    body: 'At a stop, watch the curb: people with a raised hand and a gold arrow want a ride. Tap them to wave them in before their patience runs out. Give Mahila and Briddha seats to the right people, and keep your voice up with Chiya (T).',
     manual: true,
     done: () => false,
   },

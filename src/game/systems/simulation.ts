@@ -333,9 +333,6 @@ export function createInitialState(saved?: SavedCareer | null): GameState {
     selectedPassengerId: null,
     spatialFeedback: null,
     callCooldown: 0,
-    shoutBeat: 0,
-    shoutCombo: 0,
-    shoutResult: null,
     comboStreak: 0,
     comboTimer: 0,
     voiceStamina: 100,
@@ -1159,9 +1156,6 @@ export function startGame(state: GameState, startInside = false): void {
   state.selectedPassengerId = null;
   state.spatialFeedback = null;
   state.callCooldown = 0;
-  state.shoutBeat = 0;
-  state.shoutCombo = 0;
-  state.shoutResult = null;
   state.comboStreak = 0;
   state.comboTimer = 0;
   state.voiceStamina = 100;
@@ -1289,10 +1283,6 @@ function CURB_BANTER(dest: string, behavior: string): string[] {
       : common;
 }
 
-export const SHOUT_BEAT_SECONDS = 1.1;
-const SHOUT_PERFECT_WINDOW = 0.09;
-const SHOUT_GOOD_WINDOW = 0.2;
-
 export function callOutToStreet(
   state: GameState,
   specificPedId?: string
@@ -1323,35 +1313,8 @@ export function callOutToStreet(
     return { called: false, reason: 'Microbus is completely full.' };
   }
 
-  // Broad shouts are a rhythm game: land the shout on the downbeat for a Perfect.
-  const rhythmShout = !specificPedId;
-  const beatDist = Math.min(state.shoutBeat, 1 - state.shoutBeat);
-  const shoutKind: 'perfect' | 'good' | 'miss' = !rhythmShout
-    ? 'good'
-    : beatDist < SHOUT_PERFECT_WINDOW
-      ? 'perfect'
-      : beatDist < SHOUT_GOOD_WINDOW
-        ? 'good'
-        : 'miss';
-  if (rhythmShout) {
-    state.shoutCombo = shoutKind === 'perfect' ? state.shoutCombo + 1 : 0;
-    state.shoutResult = { kind: shoutKind, timer: 1.1 };
-  }
-  const baseCost = state.chiyaBoostTimer > 0 ? 14 : 18;
-  const voiceCost = !rhythmShout
-    ? baseCost
-    : shoutKind === 'perfect'
-      ? 5
-      : shoutKind === 'good'
-        ? 10
-        : baseCost;
-  state.callCooldown = !rhythmShout
-    ? 3.8
-    : shoutKind === 'perfect'
-      ? 0.6
-      : shoutKind === 'good'
-        ? 1.2
-        : 2.4;
+  state.callCooldown = 3.8;
+  const voiceCost = state.chiyaBoostTimer > 0 ? 14 : 18;
   state.voiceStamina = Math.max(0, state.voiceStamina - voiceCost);
   state.khalasiActionTimer = 0.7;
   const nextStop = KATHMANDU_STOPS[state.nextStopIndex];
@@ -1464,10 +1427,7 @@ export function callOutToStreet(
     if (state.atStop && state.stopWaitRemaining < 6) {
       state.stopWaitRemaining = 6;
     }
-    const comboMult = 1 + Math.min(4, state.shoutCombo) * 0.25;
-    const hustleBonus = Math.round(
-      calledCount * 10 * (shoutKind === 'perfect' ? comboMult : shoutKind === 'miss' ? 0.5 : 1)
-    );
+    const hustleBonus = calledCount * 10;
     state.cash += hustleBonus;
     state.lifetimeEarned += hustleBonus;
     state.journeyLedger.bonusEarned += hustleBonus;
@@ -1477,7 +1437,7 @@ export function callOutToStreet(
       state,
       DOOR_POS.x,
       310,
-      `${shoutKind === 'perfect' ? (state.shoutCombo > 1 ? `परफेक्ट x${state.shoutCombo}! ` : 'परफेक्ट! ') : ''}+रू ${hustleBonus} · ${calledCount} यात्रु बोलाइयो!`,
+      `+रू ${hustleBonus} · ${calledCount} यात्रु बोलाइयो!`,
       '#f5ca69'
     );
     return {
@@ -2484,11 +2444,6 @@ export function stepSimulation(state: GameState, rawDt: number): void {
   if (state.callCooldown > 0) {
     state.callCooldown = Math.max(0, state.callCooldown - dt);
   }
-  state.shoutBeat = (state.shoutBeat + dt / SHOUT_BEAT_SECONDS) % 1;
-  if (state.shoutResult) {
-    state.shoutResult.timer -= dt;
-    if (state.shoutResult.timer <= 0) state.shoutResult = null;
-  }
   if (state.comboTimer > 0) {
     state.comboTimer = Math.max(0, state.comboTimer - dt);
     if (state.comboTimer === 0) {
@@ -2867,7 +2822,16 @@ export function stepSimulation(state: GameState, rawDt: number): void {
             ped.speechTimer = 2.6;
           }
 
-          if (interior.isDoorwayPassable(state.atStop, state.doorOpen)) {
+          // Nobody hops on unprompted anymore: the khalasi has to spot and wave them in.
+          // Left alone they board very slowly, and give up when their patience runs out.
+          if (ped.boardingPatience <= 0 && ped.intent === 'waiting_for_route') {
+            ped.intent = 'refused';
+            ped.walkDir = 1;
+            ped.waving = false;
+            ped.speech = 'हत्तेरि! अर्को गाडी कुर्छु।';
+            ped.speechTimer = 2.4;
+            addNotice(state, ped.x, ped.y - 96, 'यात्रु छुट्यो!', '#e8746b');
+          } else if (interior.isDoorwayPassable(state.atStop, state.doorOpen)) {
             ped.boardingDelay = Math.max(0, ped.boardingDelay - dt);
             if (ped.boardingDelay <= 0) {
               const check = canCommuterBoardNow(state, ped);
